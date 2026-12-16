@@ -1,3 +1,5 @@
+module Results
+
 abstract type Results <: Any end
 
 abstract type TimeResults <: Results end
@@ -30,4 +32,6 @@ end
 
 struct SDDPTerminationResults <: TerminationResults
     termination_statuses::Vector{Symbol}
+end
+
 end
