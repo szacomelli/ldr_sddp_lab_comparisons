@@ -1,4 +1,3 @@
-using Distributions
 
 abstract type StochasticProblem <: Any end
 
@@ -7,6 +6,29 @@ abstract type FutureCostFunction <: Any end
 struct FCFCutsApproximation <: FutureCostFunction
     coefficients::Matrix{Int64}
     intercepts::Vector{Int64}
+end
+
+abstract type InflowDistribution <: Any end
+
+struct TruncatedNormal <: InflowDistribution
+    mean::Float64
+    variance::Float64
+    bounds::Tuple{Float64, Float64}
+end
+
+struct TruncatedMultivariateNormal <: InflowDistribution
+    means::Vector{Float64}
+    covariance_matrix::Matrix{Float64}
+    bounds::Vector{Tuple{Float64, Float64}}
+end
+
+abstract type Variable <: Any end
+
+struct InflowVariable
+    name::Symbol
+    distribution::InflowDistribution
+    hydro_id::Int
+    stage::Int
 end
 
 struct Hydro
@@ -28,6 +50,6 @@ struct HydroDispatchProblem <: StochasticProblem
     hydros::Vector{Hydro}
     thermals::Vector{Thermal}
     loads::Dict{Int, Float64} #leva um stage em um load deterministico
-    inflow_distributions::Dict{Int, Vector{Distribution}} # id da hydro -> stage -> inflow_dist
+    inflow_distributions::Dict{Int, Vector{InflowVariable}} # id da hydro -> stage -> inflow_dist
     future_cost_function::FutureCostFunction
 end
