@@ -34,4 +34,11 @@ struct SDDPTerminationResults <: TerminationResults
     termination_statuses::Vector{Symbol}
 end
 
+export
+    LDRTimesResults,
+    SDDPTimesResults,
+    LDRObjectiveResults,
+    SDDPObjectiveResults,
+    LDRTerminationResults,
+    SDDPTerminationResults
 end
