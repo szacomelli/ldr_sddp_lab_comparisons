@@ -35,8 +35,8 @@ struct SDDPTerminationResults <: TerminationResults
 end
 
 export
-    LDRTimesResults,
-    SDDPTimesResults,
+    LDRTimeResults,
+    SDDPTimeResults,
     LDRObjectiveResults,
     SDDPObjectiveResults,
     LDRTerminationResults,
