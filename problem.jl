@@ -1,3 +1,4 @@
+module Problem
 
 abstract type StochasticProblem <: Any end
 
@@ -52,4 +53,8 @@ struct HydroDispatchProblem <: StochasticProblem
     loads::Dict{Int, Float64} #leva um stage em um load deterministico
     inflow_distributions::Dict{Int, Vector{InflowVariable}} # id da hydro -> stage -> inflow_dist
     future_cost_function::FutureCostFunction
+end
+
+export HydroDispatchProblem, Hydro, Thermal, FCFCutsApproximation, Variable, InflowVariable
+
 end
