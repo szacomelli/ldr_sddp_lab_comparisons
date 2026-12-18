@@ -35,6 +35,18 @@ struct SDDPTerminationResults <: TerminationResults
     termination_statuses::Vector{Symbol}
 end
 
+struct LDRAggregateResults <: AggregateResults
+    time_results::LDRTimeResults
+    objective_results::LDRObjectiveResults
+    termination_results::LDRTerminationResults
+end
+
+struct SDDPAggregateResults <: AggregateResults
+    time_results::SDDPTimeResults
+    objective_results::SDDPObjectiveResults
+    termination_results::SDDPTerminationResults
+end
+
 export
     LDRTimeResults,
     SDDPTimeResults,
