@@ -1,2 +1,14 @@
 [deps]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+Copulas = "ae264745-0b69-425e-9d9d-cf662c5eec93"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+LinearDecisionRules = "ee4db4e3-7eec-47e5-9935-9699b02754f6"
+SDDPlab = "5c1c4b2a-157d-4661-af07-65cbafd6173d"
+
+[sources]
+LinearDecisionRules = {rev = "Multistage", url = "https://github.com/bfpc/LinearDecisionRules.jl.git"}
+SDDPlab = {rev = "abstract-engine", url = "https://github.com/rjmalves/sddp-lab.git"}
