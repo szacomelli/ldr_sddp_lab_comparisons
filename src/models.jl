@@ -24,8 +24,32 @@ struct IterationLimit <: StoppingRule
     max_iterations::Int
 end
 
+struct TimeLimit <: StoppingRule
+    max_time::Int
+end
+
+struct BoundStalling <: StoppingRule
+    iteration_number::Int
+    atol::Float64
+    rtol::Float64
+
+    BoundStalling(iteration_number; atol=0.0, rtol=0.0) = new(iteration_number, atol, rtol)
+end
+
+struct LDRStoppingRule <: StoppingRule
+    upper_bound::Float64
+    lower_bound::Float64
+    tol::Float64
+    optimization_time::Float64
+    time_multiplication_factor::Float64
+end
+
 abstract type RiskMeasure <: Any end
 struct Expectation <: RiskMeasure end
+struct CVaR <: RiskMeasure
+    alpha::Float64
+    lambda::Float64
+end
 
 abstract type SimulationSampleScheme <: Any end
 struct InSampleSimulationScheme <: SimulationSampleScheme end
