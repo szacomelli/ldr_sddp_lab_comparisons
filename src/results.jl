@@ -5,10 +5,10 @@ abstract type Results <: Any end
 abstract type TimeResults <: Results end
 abstract type ObjectiveResults <: Results end
 abstract type TerminationResults <: Results end
+abstract type AggregateResults <: Results end
 
-struct LDRTimesResults <: TimeResults
-    primal_time::Float64
-    dual_time::Float64
+struct LDRTimeResults <: TimeResults
+    optimization_time::Float64
 end
 
 struct LDRObjectiveResults <: ObjectiveResults
@@ -24,6 +24,7 @@ end
 struct SDDPObjectiveResults <: ObjectiveResults
     upper_bound::Float64
     lower_bound::Float64
+    upper_bound_deviation::Float64
 end
 
 struct LDRTerminationResults <: TerminationResults
@@ -40,5 +41,7 @@ export
     LDRObjectiveResults,
     SDDPObjectiveResults,
     LDRTerminationResults,
-    SDDPTerminationResults
+    SDDPTerminationResults,
+    LDRAggregateResults,
+    SDDPAggregateResults
 end

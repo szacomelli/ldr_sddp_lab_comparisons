@@ -13,7 +13,7 @@ abstract type InflowDistribution <: Any end
 
 struct TruncatedNormal <: InflowDistribution
     mean::Float64
-    variance::Float64
+    standard_deviation::Float64
     bounds::Tuple{Float64, Float64}
 end
 
@@ -51,7 +51,7 @@ struct HydroDispatchProblem <: StochasticProblem
     hydros::Vector{Hydro}
     thermals::Vector{Thermal}
     loads::Dict{Int, Float64} #leva um stage em um load deterministico
-    inflow_distributions::Dict{Int, Vector{InflowVariable}} # id da hydro -> stage -> inflow_dist
+    inflow_variables::Dict{Int, Vector{Union{Nothing, InflowVariable}}} # id da hydro -> stage -> inflow_dist
     future_cost_function::FutureCostFunction
 end
 

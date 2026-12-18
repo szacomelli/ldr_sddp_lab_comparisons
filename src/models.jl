@@ -1,13 +1,15 @@
-include("problem.jl"); using .Problem
+include("problem.jl")
 
 module Models
+
+using ..Problem
 
 abstract type Model <: Any end
 
 abstract type CombinatorialBreakpoints <: Any end
 
 struct SumBreakpoints <: CombinatorialBreakpoints
-    variables::Vector{InflowVariables}
+    variables::Vector{InflowVariable}
 end
 
 struct LDRModel <: Model
@@ -25,7 +27,7 @@ end
 abstract type RiskMeasure <: Any end
 struct Expectation <: RiskMeasure end
 
-abstract type SimulationSampleScheme <: Any
+abstract type SimulationSampleScheme <: Any end
 struct InSampleSimulationScheme <: SimulationSampleScheme end
 struct OutOfSampleSimulationScheme <: SimulationSampleScheme
     sample_size::Int
@@ -42,11 +44,12 @@ struct SDDPModel <: Model
 end
 
 export
+    Model,
     LDRModel,
     SDDPModel,
     SumBreakpoints,
     Expectation,
-    IterationLimit
+    IterationLimit,
     InSampleSimulationScheme,
     OutOfSampleSimulationScheme
 end
