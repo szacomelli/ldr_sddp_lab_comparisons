@@ -5,8 +5,8 @@ abstract type StochasticProblem <: Any end
 abstract type FutureCostFunction <: Any end
 
 struct FCFCutsApproximation <: FutureCostFunction
-    coefficients::Matrix{Int64}
-    intercepts::Vector{Int64}
+    coefficients::Matrix{Float64}
+    intercepts::Vector{Float64}
 end
 
 abstract type InflowDistribution <: Any end

@@ -32,7 +32,7 @@ struct LDRTerminationResults <: TerminationResults
 end
 
 struct SDDPTerminationResults <: TerminationResults
-    termination_statuses::Vector{Symbol}
+    termination_status::Symbol
 end
 
 struct LDRAggregateResults <: AggregateResults

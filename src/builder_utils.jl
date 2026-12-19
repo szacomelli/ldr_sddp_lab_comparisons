@@ -44,6 +44,7 @@ function create_lab_config(model::Model)
     CONFIG.parameters[:lab_path] = lab_config_dir
     CONFIG.parameters[:lab_built] = true
     CONFIG.parameters[:lab_problem] = model.problem
+    CONFIG.parameters[:lab_model] = model
     CONFIG.parameters[:lab_includes_sddp_config] = typeof(model) == SDDPModel
 end
 
@@ -74,8 +75,8 @@ end
 get_csv = x -> CSV.read(x, DataFrame)
 get_monthly_date(x; start = Date(2026, 1, 1)) = string(start + Month(x - 1))
 
-function build_stopping_criteria_dict(model::LDRModel)
-    return build_stopping_criteria_dict(IterationLimit(128))
+function build_stopping_criteria_dict(model::Model)
+    return build_stopping_criteria_dict(IterationLimit(12800))
 end
 
 # preciso atualizar para as outras stopping rules
@@ -88,9 +89,9 @@ function build_stopping_criteria_dict(stopping_rule::IterationLimit)
     )
 end
 
-function build_stopping_criteria_dict(model::SDDPModel)
-    return build_stopping_criteria_dict(model.stopping_rules[1])
-end
+# function build_stopping_criteria_dict(model::SDDPModel)
+#     return build_stopping_criteria_dict(model.stopping_rules[1])
+# end
 
 function get_simulation_count(model::LDRModel) return 1000 end
 function get_simulation_count(model::SDDPModel) return model.simulation_count end

@@ -15,7 +15,7 @@ end
 struct LDRModel <: Model
     problem::HydroDispatchProblem
     simple_breakpoints_count::Int
-    combinatiorial_breakpoints::Vector{CombinatorialBreakpoints}
+    combinatiorial_breakpoints::Vector{<:CombinatorialBreakpoints}
 end
 
 abstract type StoppingRule <: Any end
@@ -25,7 +25,7 @@ struct IterationLimit <: StoppingRule
 end
 
 struct TimeLimit <: StoppingRule
-    max_time::Int
+    max_time::Float64
 end
 
 struct BoundStalling <: StoppingRule
@@ -62,7 +62,7 @@ struct SDDPModel <: Model
     forward_branchings_count::Int
     simulation_count::Int
     simulation_scheme::SimulationSampleScheme
-    stopping_rules::Vector{StoppingRule}
+    stopping_rules::Vector{<:StoppingRule}
     # nao sei se é totalmente necessário, talvez só utilzaremos esperança
     risk_measure::RiskMeasure
 end
