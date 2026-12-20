@@ -98,6 +98,9 @@ function translate_stopping_rules(stopping_rule::BoundStalling)
 end
 
 function translate_stopping_rules(stopping_rules::Vector{<:StoppingRule})
+    if length(stopping_rules) == 0
+        return Vector{SDDP.AbstractStoppingRule}()
+    end
     return [translate_stopping_rules(stopping_rules[i]) for i in 1:length(stopping_rules)]
 end
 
