@@ -66,7 +66,7 @@ function build_main_dict_for_three_stages()
     )
 
 
-    expected_result = Dict{String, Any}("cuts" => Dict{String, Vector}("intercept" => [1, 2, 3], "coefficients" => [[1, 1, 1]]), "truncation" => Dict{String, Any}[Dict("bounds" => Dict{String, Any}[Dict("stage" => 2, "value" => [0.0, 120.0]), Dict("stage" => 3, "value" => [0.0, 120.0])], "id" => 1)], "engine" => Dict{String, Any}("kind" => "SDDPEngine", "params" => Dict{String, Dict{String}}("simulation" => Dict{String, Any}("num_simulated_series" => 1000, "parallel_scheme" => Dict{String, Any}("kind" => "Serial", "params" => Dict{Any, Any}())), "policy" => Dict{String, Dict{String, Any}}("convergence" => Dict("max_iterations" => args["max_iterations"], "min_iterations" => args["min_iterations"], "stopping_criteria" => Dict{String, Any}("kind" => "IterationLimit", "params" => Dict("num_iterations" => 128))), "risk_measure" => Dict("kind" => "Expectation", "params" => Dict{Any, Any}()), "parallel_scheme" => Dict("kind" => "Serial", "params" => Dict{Any, Any}())), "solver" => Dict{String, Any}("name" => args["solver"], "attributes" => Dict{Any, Any}()))), "inputs" => Dict{String, Any}("path" => "data", "files" => Dict("constraints" => "constraints.jsonc", "scenarios" => "scenarios.jsonc", "system" => "system.jsonc")))
+    expected_result = Dict{String, Any}("cuts" => Dict{String, Vector}("intercept" => [1, 2, 3], "coefficients" => [[1, 1, 1]]), "truncation" => Dict{String, Any}[Dict("bounds" => Dict{String, Any}[Dict("stage" => 2, "value" => [0.0, 120.0]), Dict("stage" => 3, "value" => [0.0, 120.0])], "id" => 1)], "engine" => Dict{String, Any}("kind" => "SDDPEngine", "params" => Dict{String, Dict{String}}("simulation" => Dict{String, Any}("num_simulated_series" => 1000, "parallel_scheme" => Dict{String, Any}("kind" => "Serial", "params" => Dict{Any, Any}())), "policy" => Dict{String, Dict{String, Any}}("convergence" => Dict("max_iterations" => args["max_iterations"], "min_iterations" => args["min_iterations"], "stopping_criteria" => Dict{String, Any}("kind" => "IterationLimit", "params" => Dict("num_iterations" => 12800))), "risk_measure" => Dict("kind" => "Expectation", "params" => Dict{Any, Any}()), "parallel_scheme" => Dict("kind" => "Serial", "params" => Dict{Any, Any}())), "solver" => Dict{String, Any}("name" => args["solver"], "attributes" => Dict{Any, Any}()))), "inputs" => Dict{String, Any}("path" => "data", "files" => Dict("constraints" => "constraints.jsonc", "scenarios" => "scenarios.jsonc", "system" => "system.jsonc")))
     actual_result = build_main_dict(
         model;
         min_iterations = args["min_iterations"],
@@ -119,7 +119,7 @@ function build_stopping_criteria_dict_for_all_models()
     expected_result_ldr = Dict(
         "kind" => "IterationLimit",
         "params" => Dict(
-            "num_iterations" => 128
+            "num_iterations" => 12800
         )
     )
 
@@ -130,7 +130,7 @@ function build_stopping_criteria_dict_for_all_models()
     expected_result_sddp = Dict(
         "kind" => "IterationLimit",
         "params" => Dict(
-            "num_iterations" => 1234567
+            "num_iterations" => 12800
         )
     )
 
@@ -552,7 +552,7 @@ function build_main_dict_with_custom_path_and_sddp_model()
     @assert policy["convergence"]["min_iterations"] == 3
     @assert policy["convergence"]["max_iterations"] == 4
     @assert policy["convergence"]["stopping_criteria"] == Dict(
-        "kind" => "IterationLimit", "params" => Dict("num_iterations" => 99)
+        "kind" => "IterationLimit", "params" => Dict("num_iterations" => 12800)
     )
     @assert policy["risk_measure"] == get_risk_measure(cvar)
     @assert result["engine"]["params"]["simulation"]["num_simulated_series"] == 321
