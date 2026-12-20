@@ -19,6 +19,7 @@ using LinearDecisionRules
 using SDDP
 using SDDPlab
 using lab2ldr
+using JuMP
 include("builder_utils.jl")
 
 abstract type Optimizer end
@@ -30,7 +31,7 @@ abstract type Runnable <: Any end
 function run(::Runnable) end
 
 struct LDRRunnable <: Runnable
-    concrete_model::LinearDecisionRules.LDRModel
+    concrete_model::JuMP.Model
 end
 
 struct SDDPRunnable <: Runnable
@@ -136,12 +137,12 @@ end
 
 function run(runnable::LDRRunnable)
     m = runnable.concrete_model
-    dt = @elapsed LinearDecisionRules.optimize!(m)
+    dt = @elapsed optimize!(m)
 
-    primal = LinearDecisionRules.objective_value(m)               # limite superior (regra primal)
-    dual   = LinearDecisionRules.objective_value(m; dual = true)  # limite inferior (regra dual)
+    primal = objective_value(m)  # limite superior (regra primal)
+    dual   = objective_bound(m)  # limite inferior (regra dual)
 
-    termination_status = LinearDecisionRules.termination_status(m)
+    termination_status = JuMP.termination_status(m)
 
     time_results = LDRTimeResults(dt)
     objective_results = LDRObjectiveResults(primal, dual)

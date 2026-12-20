@@ -14,6 +14,6 @@ SDDPlab = "5c1c4b2a-157d-4661-af07-65cbafd6173d"
 lab2ldr = "deb9f8dc-a5eb-438d-8740-b8a41072836e"
 
 [sources]
-LinearDecisionRules = {rev = "Multistage", url = "https://github.com/bfpc/LinearDecisionRules.jl.git"}
+LinearDecisionRules = {rev = "rewrite", url = "https://github.com/bfpc/LinearDecisionRules.jl.git"}
 SDDPlab = {rev = "abstract-engine", url = "https://github.com/rjmalves/sddp-lab.git"}
-lab2ldr = {rev = "v1.0.0", url = "https://github.com/lkhenayfis/lab2LDR.git"}
+lab2ldr = {rev = "main", url = "https://github.com/szacomelli/lab2LDR-fork"}
