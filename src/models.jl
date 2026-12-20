@@ -10,12 +10,13 @@ abstract type CombinatorialBreakpoints <: Any end
 
 struct SumBreakpoints <: CombinatorialBreakpoints
     variables::Vector{InflowVariable}
+    breakpoints_count::Int
 end
 
 struct LDRModel <: Model
     problem::HydroDispatchProblem
     simple_breakpoints_count::Int
-    combinatiorial_breakpoints::Vector{<:CombinatorialBreakpoints}
+    combinatorial_breakpoints::Vector{<:CombinatorialBreakpoints}
 end
 
 abstract type StoppingRule <: Any end

@@ -11,7 +11,8 @@ using ..Models:
     LDRStoppingRule, BoundStalling,
     IterationLimit, TimeLimit, StoppingRule,
     InSampleSimulationScheme, OutOfSampleSimulationScheme,
-    SimulationSampleScheme
+    SimulationSampleScheme,
+    SumBreakpoints, CombinatorialBreakpoints
 using ..Problem: HydroDispatchProblem, Hydro, Thermal, InflowVariable,
                  TruncatedNormal, FCFCutsApproximation
 using MathOptInterface: AbstractOptimizer
@@ -33,6 +34,7 @@ function run(::Runnable) end
 struct LDRRunnable <: Runnable
     concrete_model::JuMP.Model
 end
+Base.broadcastable(c::LDRRunnable) = Ref(c)
 
 struct SDDPRunnable <: Runnable
     concrete_model::SDDP.PolicyGraph
@@ -41,6 +43,7 @@ struct SDDPRunnable <: Runnable
     stopping_rules::Vector{<:SDDP.AbstractStoppingRule}
     simulation_scheme::SimulationSampleScheme
 end
+Base.broadcastable(c::SDDPRunnable) = Ref(c)
 
 # --------------- builder
 
@@ -57,8 +60,47 @@ CONFIG.parameters[:lab_problem] = nothing
 CONFIG.parameters[:lab_model] = nothing
 CONFIG.parameters[:lab_includes_sddp_config] = false
 
-# preciso implementar ainda
-function add_combinatorial_breakpoints!(runnable::LDRRunnable, model::LDRModel) end
+function translate_inflow_variable_to_var_ref(runnable::LDRRunnable, var::InflowVariable)
+    m = runnable.concrete_model
+    stage = var.stage
+    hydro_id = var.hydro_id
+    inflow = m[Symbol("INFLOW_" * string(stage))]
+    if inflow isa JuMP.VariableRef
+        return inflow
+    else
+        return inflow[hydro_id]
+    end
+end
+
+function add_breakpoints_to_variable(m::JuMP.Model, affine_expr, breakpoints_count)
+    LinearDecisionRules.Experimental.set_breakpoints(m, affine_expr, breakpoints_count)
+end
+
+function is_uncertain(variable::InflowVariable)
+    return variable.distribution.standard_deviation != 0
+end
+
+function add_combinatorial_breakpoints!(runnable::LDRRunnable, sum_bp::SumBreakpoints)
+    inflow_variables = sum_bp.variables
+    breakpoints_count = sum_bp.breakpoints_count
+    var_refs = Vector{JuMP.VariableRef}()
+    for i in 1:length(inflow_variables)
+        if is_uncertain(inflow_variables[i])
+            var_ref = translate_inflow_variable_to_var_ref(runnable, inflow_variables[i])
+            push!(var_refs, var_ref)
+        end
+    end
+    isempty(var_refs) && return nothing
+    add_breakpoints_to_variable(runnable.concrete_model, sum(var_refs), breakpoints_count)
+end
+
+function add_combinatorial_breakpoints!(runnable::LDRRunnable, combinatorial_breakpoints::Vector{<:CombinatorialBreakpoints})
+    add_combinatorial_breakpoints!.(Ref(runnable), combinatorial_breakpoints)
+end
+
+function add_combinatorial_breakpoints!(runnable::LDRRunnable, model::LDRModel)
+    add_combinatorial_breakpoints!(runnable, model.combinatorial_breakpoints)
+end
 
 function builder(model::LDRModel, optimizer::MOIOptimizer)
     if !(CONFIG.parameters[:lab_built] && CONFIG.parameters[:lab_problem] == model.problem)
@@ -385,6 +427,7 @@ function run(runnable::SDDPRunnable)
     return SDDPAggregateResults(time_results, objective_results, termination_results)
 end
 
+# ---------- SolveInstance
 
 abstract type SolveInstance <: Any end
 function run_instance(s::SolveInstance)
