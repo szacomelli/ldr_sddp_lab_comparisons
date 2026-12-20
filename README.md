@@ -17,7 +17,7 @@ I should fix it, but I'll let myself do it when the need to add functionality ov
 
 Now, below is how the architecture of the program is structured until now:
 - Problem: a high-level module the user should use to define the stochastic problem he wants to analyse;
-- Model: a high-level module the user should use to configure the settings that they want the LDR and SDDP models to have;
+- Model: a high-level module the user should use to configure the settings that they want the LDR and SDDP models to have (this includes everything: risk measure, sopping criteria, sampling scheme and simulation count for SDDP; simple breakpoints count for variable and combinatorial breakpoints like on the sum of variables for LDR);
 - Results: a high-level module that gives the user the interface he will use to get the results after the module has ran
 - Builder: a big module, that defines how the high-level entities of Problem and Model are translated to a real instance of a "runnable" JuMP model (the builder method is responsible for that), and gives the user a RunningInstance, that they will use to run the problem and get the results (that will be using the interfaces defined in Results module). The RunningInstance interface is at the end of the file;
 - /tests folder: a directory containing unit tests builder functions (indirectly testing the high-level modules too). I plan on creating more tests.
@@ -26,4 +26,3 @@ And now, the things I still need to think how to approach:
 - how to break the `builder.jl` file in smaller files.
 - abstraction for the plots and methods for most used comparisons
 - driver code to actually study problems
-- code the support to CombinatorialBreakpoints in the Builder module. It is still not supported, as there is currently no translation from the high-level entity into real package code. Will probably (certainly) fork lab2ldr, and change its internals in order to work with LinearDecisionRules' `rewrite` branch.
