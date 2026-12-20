@@ -9,7 +9,7 @@ using .Builder
 using .Models:
     Model, LDRModel, SDDPModel, Expectation, CVaR,
     IterationLimit, TimeLimit, BoundStalling, LDRStoppingRule, StoppingRule,
-    InSampleSimulationScheme, OutOfSampleSimulationScheme, CombinatorialBreakpoints
+    InSampleSimulationScheme, OutOfSampleSimulationScheme, CombinatorialBreakpoints, SumBreakpoints
 using .Problem:
     HydroDispatchProblem, Hydro, Thermal, InflowVariable, TruncatedNormal, FCFCutsApproximation
 
@@ -72,6 +72,16 @@ end
 # ---------------------------------------------------------------------------------------------
 
 approx(a, b; rtol = 1e-6) = abs(a - b) <= rtol * max(1.0, abs(b))
+
+# true if f() throws
+function throws(f)
+    try
+        f()
+    catch
+        return true
+    end
+    return false
+end
 
 # runs f silently (SDDP/HiGHS print a lot to stdout, SDDPlab logs through @info)
 function quiet(f)
@@ -623,6 +633,201 @@ function get_sddp_thermal_info_returns_limits_and_initial_storage()
     end
 end
 
+# ---------------------------------------------------------------------------------------------
+# Breakpoints (simple, per variable, and combinatorial, on the sum of variables).
+# Targets LinearDecisionRules >= 0.4 (rewrite): breakpoints are stored on the model as
+# `CombinationBreakPoints`, a list of  affine combination => number of breakpoints (or points)
+# ---------------------------------------------------------------------------------------------
+
+struct OtherBreakpoints <: CombinatorialBreakpoints end
+
+certain_inflow(stage) = InflowVariable(Symbol("inflow$stage"), TruncatedNormal(60, 0, (60, 60)), 1, stage)
+uncertain_inflow(stage) = InflowVariable(Symbol("inflow$stage"), TruncatedNormal(60, 20, (0, 120)), 1, stage)
+
+# an LDR model with plain (non-uncertain) INFLOW_2 / INFLOW_3 variables, as lab2ldr names them
+function ldr_runnable_with_plain_inflows(; hydros = 1)
+    m = Builder.LinearDecisionRules.LDRModel(HiGHS.Optimizer)
+    for stage in (2, 3)
+        name = "INFLOW_$stage"
+        m[Symbol(name)] = hydros == 1 ? JuMP.@variable(m, base_name = name) :
+                          JuMP.@variable(m, [1:hydros], base_name = name)
+    end
+    return Builder.LDRRunnable(m), m
+end
+
+# breakpoints stored on an LDR model, as a Set of (indices of the variables in the combination,
+# breakpoints). Checks on the way that every combination is a plain sum (coefficients 1, no constant)
+function breakpoint_entries(m)
+    source = JuMP.backend(m)
+    attribute = Builder.LinearDecisionRules.CombinationBreakPoints()
+    attribute in MOI.get(source, MOI.ListOfModelAttributesSet()) || return Set{Any}()
+    entries = something(MOI.get(source, attribute), [])
+    result = Set{Any}()
+    for (f, points) in entries
+        @assert f.constant == 0.0
+        @assert all(t.coefficient == 1.0 for t in f.terms)
+        push!(result, (Tuple(sort([t.variable.value for t in f.terms])), points))
+    end
+    @assert length(result) == length(entries) "the same combination is stored twice"
+    return result
+end
+
+inflow_index(m, stage) = JuMP.index(m[Symbol("INFLOW_$stage")]).value
+inflow_combination(m, stages...) = Tuple(sort([inflow_index(m, s) for s in stages]))
+
+# an LDR instance (built through the builder) for a 3-stage problem with the given model settings
+function ldr_instance(; stages = 3, simple = 0, specs = nothing)
+    problem = hydrotoy(stages = stages, sigma = 20.0)
+    variables = problem.inflow_variables[1]
+    spec_list = specs === nothing ? SumBreakpoints[] : specs(variables)
+    return build_instance(LDRModel(problem, simple, spec_list))
+end
+
+function ldr_model_stores_combinatorial_breakpoints()
+    problem = hydrotoy(stages = 3, sigma = 20.0)
+    variables = problem.inflow_variables[1]
+    sums = [SumBreakpoints([variables[2], variables[3]], 4)]
+    model = LDRModel(problem, 2, sums)
+
+    @assert model.simple_breakpoints_count == 2
+    @assert length(model.combinatorial_breakpoints) == 1
+    @assert model.combinatorial_breakpoints[1] === sums[1]
+    @assert sums[1].breakpoints_count == 4
+    @assert sums[1].variables[1] === variables[2] && sums[1].variables[2] === variables[3]
+
+    # both a typed and an abstractly typed empty list are accepted
+    @assert isempty(LDRModel(problem, 0, SumBreakpoints[]).combinatorial_breakpoints)
+    @assert isempty(LDRModel(problem, 0, CombinatorialBreakpoints[]).combinatorial_breakpoints)
+end
+
+function is_uncertain_depends_only_on_the_standard_deviation()
+    @assert !Builder.is_uncertain(certain_inflow(2))
+    @assert Builder.is_uncertain(uncertain_inflow(2))
+    @assert !Builder.is_uncertain(InflowVariable(:a, TruncatedNormal(0, 0, (0, 120)), 1, 2))
+    @assert Builder.is_uncertain(InflowVariable(:b, TruncatedNormal(0, 0.001, (0, 120)), 1, 2))
+end
+
+function translate_inflow_variable_to_var_ref_scalar_and_vector()
+    # one hydro: INFLOW_s is a scalar variable
+    runnable, m = ldr_runnable_with_plain_inflows(hydros = 1)
+    scalar = Builder.translate_inflow_variable_to_var_ref(runnable, uncertain_inflow(2))
+    @assert scalar isa JuMP.VariableRef
+    @assert scalar == m[:INFLOW_2]
+    @assert JuMP.name(scalar) == "INFLOW_2"
+    @assert Builder.translate_inflow_variable_to_var_ref(runnable, uncertain_inflow(3)) == m[:INFLOW_3]
+    # a stage that was never declared
+    @assert throws(() -> Builder.translate_inflow_variable_to_var_ref(runnable, uncertain_inflow(9)))
+
+    # several hydros: INFLOW_s is a vector indexed by hydro id
+    runnable, m = ldr_runnable_with_plain_inflows(hydros = 2)
+    for hydro_id in 1:2
+        variable = InflowVariable(:inflow3, TruncatedNormal(60, 20, (0, 120)), hydro_id, 3)
+        reference = Builder.translate_inflow_variable_to_var_ref(runnable, variable)
+        @assert reference isa JuMP.VariableRef
+        @assert reference == m[:INFLOW_3][hydro_id]
+    end
+end
+
+function add_combinatorial_breakpoints_skips_deterministic_variables()
+    # `sum` of no variables is an empty combination, which LDR rejects at optimize!: nothing may be stored
+    runnable, m = ldr_runnable_with_plain_inflows()
+    certain = [certain_inflow(2), certain_inflow(3)]
+    problem = hydrotoy(stages = 3, sigma = 0.0)
+
+    Builder.add_combinatorial_breakpoints!(runnable, SumBreakpoints(certain, 3))
+    Builder.add_combinatorial_breakpoints!(runnable, SumBreakpoints(InflowVariable[], 3))
+    Builder.add_combinatorial_breakpoints!(runnable, [SumBreakpoints(certain, 2), SumBreakpoints(certain, 5)])
+    Builder.add_combinatorial_breakpoints!(runnable, LDRModel(problem, 0, [SumBreakpoints(certain, 3)]))
+    println(breakpoint_entries(m))
+    @assert isempty(breakpoint_entries(m))
+end
+
+function add_combinatorial_breakpoints_accepts_empty_specifications()
+    runnable, _ = ldr_runnable_with_plain_inflows()
+    problem = hydrotoy(stages = 3, sigma = 20.0)
+    Builder.add_combinatorial_breakpoints!(runnable, SumBreakpoints[])
+    Builder.add_combinatorial_breakpoints!(runnable, CombinatorialBreakpoints[])
+    Builder.add_combinatorial_breakpoints!(runnable, LDRModel(problem, 0, SumBreakpoints[]))
+end
+
+function add_combinatorial_breakpoints_rejects_unknown_kinds()
+    runnable, _ = ldr_runnable_with_plain_inflows()
+    @assert throws(() -> Builder.add_combinatorial_breakpoints!(runnable, OtherBreakpoints()))
+    @assert throws(() -> Builder.add_combinatorial_breakpoints!(runnable, [OtherBreakpoints()]))
+end
+
+function ldr_with_only_deterministic_breakpoint_variables_is_the_plain_ldr()
+    in_tempdir() do dir
+        problem = hydrotoy(stages = 2, sigma = 20.0)
+        # stage 1 has a deterministic inflow: nothing to refine, so the bounds must not change
+        spec = [SumBreakpoints([problem.inflow_variables[1][1]], 3)]
+        instance = run_instance(LDRModel(problem, 0, spec))
+        objective = Builder.get_objective_results(instance)
+        @assert approx(objective.primal_objective, 119250.0)
+        @assert approx(objective.dual_objective, 90500.0)
+    end
+end
+
+function simple_breakpoints_are_set_on_each_uncertain_inflow()
+    in_tempdir() do dir
+        m = ldr_instance(simple = 2).runnable.concrete_model
+        @assert breakpoint_entries(m) == Set([
+            (inflow_combination(m, 2), 2),
+            (inflow_combination(m, 3), 2)
+        ])
+        # INFLOW_1 is fixed (deterministic): no breakpoints
+        @assert !any(inflow_index(m, 1) in first(e) for e in breakpoint_entries(m))
+    end
+end
+
+function sum_breakpoints_are_set_on_the_sum_of_the_variables()
+    in_tempdir() do dir
+        # the stage-1 variable is deterministic and must be left out of the sum
+        instance = ldr_instance(specs = v -> [SumBreakpoints([v[1], v[2], v[3]], 4)])
+        m = instance.runnable.concrete_model
+        # ONE combination, INFLOW_2 + INFLOW_3 (not one entry per variable)
+        @assert breakpoint_entries(m) == Set([(inflow_combination(m, 2, 3), 4)])
+    end
+end
+
+function sum_breakpoints_replace_simple_breakpoints_on_the_same_combination()
+    in_tempdir() do dir
+        instance = ldr_instance(simple = 2, specs = v -> [SumBreakpoints([v[2]], 5)])
+        m = instance.runnable.concrete_model
+        @assert breakpoint_entries(m) == Set([
+            (inflow_combination(m, 2), 5),   # replaced
+            (inflow_combination(m, 3), 2)    # untouched
+        ])
+    end
+end
+
+function sum_breakpoints_on_other_combinations_are_kept_side_by_side()
+    in_tempdir() do dir
+        instance = ldr_instance(simple = 2, specs = v -> [SumBreakpoints([v[2], v[3]], 3)])
+        m = instance.runnable.concrete_model
+        @assert breakpoint_entries(m) == Set([
+            (inflow_combination(m, 2), 2),
+            (inflow_combination(m, 3), 2),
+            (inflow_combination(m, 2, 3), 3)
+        ])
+    end
+end
+
+function repeated_sum_breakpoints_keep_the_last_count_whatever_the_variable_order()
+    in_tempdir() do dir
+        instance = ldr_instance(specs = v -> [SumBreakpoints([v[2], v[3]], 3), SumBreakpoints([v[3], v[2]], 6)])
+        m = instance.runnable.concrete_model
+        @assert breakpoint_entries(m) == Set([(inflow_combination(m, 2, 3), 6)])
+    end
+end
+
+function build_instance_without_breakpoints_stores_none()
+    in_tempdir() do dir
+        m = ldr_instance().runnable.concrete_model
+        @assert isempty(breakpoint_entries(m))
+    end
+end
+
 # =============================================================================================
 # 3. END-TO-END
 # =============================================================================================
@@ -710,6 +915,61 @@ function sddp_and_ldr_bounds_are_ordered_on_a_stochastic_problem()
     end
 end
 
+# golden values: lab2LDR's own tests (hydrotoy2 / hydrotoy3, n simple breakpoints per inflow)
+const LDR_GOLDEN = [
+    (2, 1, 98081.919583, 91161.044007),
+    (2, 2, 93847.451161, 91087.710925),
+    (2, 3, 93412.932692, 91707.138413),
+    (3, 2, 107853.175057, 91673.182804)
+]
+
+function ldr_simple_breakpoints_match_lab2ldr_golden_values()
+    in_tempdir() do dir
+        for (stages, n, primal, dual) in LDR_GOLDEN
+            problem = hydrotoy(stages = stages, sigma = 20.0)
+            objective = Builder.get_objective_results(run_instance(LDRModel(problem, n, SumBreakpoints[])))
+            @assert approx(objective.primal_objective, primal; rtol = 1e-4) "stages=$stages n=$n primal $(objective.primal_objective)"
+            @assert approx(objective.dual_objective, dual; rtol = 1e-4) "stages=$stages n=$n dual $(objective.dual_objective)"
+        end
+    end
+end
+
+function ldr_sum_breakpoints_on_one_variable_equal_simple_breakpoints()
+    in_tempdir() do dir
+        problem = hydrotoy(stages = 2, sigma = 20.0)
+        variables = problem.inflow_variables[1]
+        simple = Builder.get_objective_results(run_instance(LDRModel(problem, 3, SumBreakpoints[])))
+        combined = Builder.get_objective_results(
+            run_instance(LDRModel(problem, 0, [SumBreakpoints([variables[2]], 3)]))
+        )
+        @assert approx(combined.primal_objective, simple.primal_objective; rtol = 1e-9)
+        @assert approx(combined.dual_objective, simple.dual_objective; rtol = 1e-9)
+        @assert approx(combined.primal_objective, 93412.932692; rtol = 1e-4)
+    end
+end
+
+function ldr_sum_breakpoints_across_stages_tighten_both_bounds()
+    in_tempdir() do dir
+        problem = hydrotoy(stages = 3, sigma = 20.0)
+        variables = problem.inflow_variables[1]
+        plain = Builder.get_objective_results(run_instance(LDRModel(problem, 0, SumBreakpoints[])))
+        @assert approx(plain.primal_objective, 191500.0) && approx(plain.dual_objective, 90750.0)
+
+        spec = [SumBreakpoints([variables[2], variables[3]], 3)]
+        instance = run_instance(LDRModel(problem, 0, spec))
+        objective = Builder.get_objective_results(instance)
+        @assert Builder.get_termination_results(instance).termination_status == :OPTIMAL
+        # richer decision rules: the primal bound cannot get worse, the dual bound cannot get lower
+        @assert objective.primal_objective < plain.primal_objective
+        @assert objective.dual_objective > plain.dual_objective
+        @assert objective.dual_objective <= objective.primal_objective
+        # characterization values produced by this code (not independent references): they
+        # change only if LDR or the way the sum is built changes
+        @assert approx(objective.primal_objective, 101154.47662208033; rtol = 1e-5)
+        @assert approx(objective.dual_objective, 93263.42394857192; rtol = 1e-5)
+    end
+end
+
 # =============================================================================================
 # Run everything
 # =============================================================================================
@@ -749,8 +1009,25 @@ run_test(run_simulation_saves_the_requested_number_of_series)
 run_test(get_sddp_bounds_expectation_arithmetic)
 run_test(get_sddp_thermal_info_returns_limits_and_initial_storage)
 
+run_test(ldr_model_stores_combinatorial_breakpoints)
+run_test(is_uncertain_depends_only_on_the_standard_deviation)
+run_test(translate_inflow_variable_to_var_ref_scalar_and_vector)
+run_test(add_combinatorial_breakpoints_skips_deterministic_variables)
+run_test(add_combinatorial_breakpoints_accepts_empty_specifications)
+run_test(add_combinatorial_breakpoints_rejects_unknown_kinds)
+run_test(build_instance_without_breakpoints_stores_none)
+run_test(simple_breakpoints_are_set_on_each_uncertain_inflow)
+run_test(sum_breakpoints_are_set_on_the_sum_of_the_variables)
+run_test(sum_breakpoints_replace_simple_breakpoints_on_the_same_combination)
+run_test(sum_breakpoints_on_other_combinations_are_kept_side_by_side)
+run_test(repeated_sum_breakpoints_keep_the_last_count_whatever_the_variable_order)
+
 println("\n== 3. end-to-end")
 run_test(ldr_hydrotoy2_matches_lab2ldr_golden_values)
+run_test(ldr_with_only_deterministic_breakpoint_variables_is_the_plain_ldr)
+run_test(ldr_simple_breakpoints_match_lab2ldr_golden_values)
+run_test(ldr_sum_breakpoints_on_one_variable_equal_simple_breakpoints)
+run_test(ldr_sum_breakpoints_across_stages_tighten_both_bounds)
 run_test(sddp_deterministic_two_stages_is_the_expected_value_solution)
 run_test(sddp_deterministic_three_stages_is_the_expected_value_solution)
 run_test(sddp_out_of_sample_deterministic_matches_in_sample)

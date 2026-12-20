@@ -42,7 +42,8 @@ loads = Dict(i => 70 for i in 1:3)
 
 hydrotoy = HydroDispatchProblem(3, hydros, thermals, loads, inflow_variables, cuts)
 
-ldr = LDRModel(hydrotoy, 3, Vector{SumBreakpoints}())
+vars = inflow_variables[1]
+ldr = LDRModel(hydrotoy, 3, [SumBreakpoints(vars, 2)])
 sddp = SDDPModel(hydrotoy, 100, 1000, OutOfSampleSimulationScheme(1000), [TimeLimit(60)], Expectation())
 
 using HiGHS
