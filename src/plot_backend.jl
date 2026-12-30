@@ -108,6 +108,58 @@ function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     return p
 end
 
+function translate_config(config::LinePlotWithMarkersAdditionalConfiguration, ::JuliaBackend)
+    markers = DEFAULT_MARKERS
+    if config.marker_types != nothing
+        markers = config.marker_types
+    end
+    ms = 5
+    if config.marker_size != nothing
+        ms = config.marker_size
+    end
+    return markers, ms
+end
+
+function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::JuliaBackend)
+    marker_config config.additional_configuration_by_type
+    line_config = marker_config.line_config
+    observation_count = length(plot.plot.observations)
+
+    x = plot.plot.observations
+    ys = [plot.plot.series[i, :] for i in 1:observation_count]
+    labels = [plot.marker_values[i, :] for i in 1:observation_count]
+
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, ::JuliaBackend)
+    markers, ms = translate_config(marker_config, ::JuliaBackend)
+
+    title = plot.plot.title
+    x_title = plot.plot.x_axis_title
+    y_title = plot.plot.y_axis_title
+
+    p = plot_lines(x, ys...;
+                    series_names = plot.plot.legend,   # legend names for the lines
+                    labels       = labels,   # per-point labels (numbers or strings)
+                    stds         = nothing,   # per-point std -> CI band
+                    label_names  = Dict(),    # optional label => legend text
+                    markers      = markers,
+                    colors       = colors,
+                    linestyles = linestyles,
+                    title = title, xlabel = x_title, ylabel = y_title,
+                    ms = ms, lw = linewidth, band_alpha = 0.2,
+                    axis_lw         = axis_lw,          # frame thickness; nothing = backend default
+                    yscale          = yscale,        # :identity, :log10, :log2, :ln
+                    show_legend     = show_legend,
+                    legend_position = :outertopright,
+                    title_size      = title_size,               # main title font size
+                    label_size      = label_size,               # axis title font size
+                    nxticks         = nxticks,          # approximate tick count; nothing = auto
+                    nyticks         = nyticks,
+                   )
+    return p
+end
+
+
 
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
 function display_figure(p) display(p) end
