@@ -82,6 +82,10 @@ function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
     colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, ::JuliaBackend)
 
+    title = plot.title
+    x_title = plot.x_axis_title
+    y_title = plot.y_axis_title
+
     p = plot_lines(x, ys;
                     series_names = plot.legend,   # legend names for the lines
                     labels       = nothing,   # per-point labels (numbers or strings)
@@ -90,14 +94,14 @@ function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
                     markers      = DEFAULT_MARKERS,
                     colors       = colors,
                     linestyles = linestyles,
-                    title = "", xlabel = "", ylabel = "",
-                    ms = 6, lw = linewidrh, band_alpha = 0.2,
-                    axis_lw         = nothing,          # frame thickness; nothing = backend default
-                    yscale          = :identity,        # :identity, :log10, :log2, :ln
-                    show_legend     = true,
+                    title = title, xlabel = x_title, ylabel = y_title,
+                    ms = 6, lw = linewidth, band_alpha = 0.2,
+                    axis_lw         = axis_lw,          # frame thickness; nothing = backend default
+                    yscale          = yscale,        # :identity, :log10, :log2, :ln
+                    show_legend     = show_legend,
                     legend_position = :outertopright,
-                    title_size      = 14,               # main title font size
-                    label_size      = 11,               # axis title font size
+                    title_size      = title_size,               # main title font size
+                    label_size      = label_size,               # axis title font size
                     nxticks         = nxticks,          # approximate tick count; nothing = auto
                     nyticks         = nyticks,
                    )
