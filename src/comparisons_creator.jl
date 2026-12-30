@@ -37,3 +37,37 @@ function create_bounds_subject(t::LDRObjectiveResults)
     bounds = (t.primal_objective, t.dual_objective)
     return subject = CollectionSubject(:ldr_bounds, bounds)
 end
+function create_termination_single_comparison(ts::Vector{<:TerminationResults})
+    subjects = create_termination_subject.(ts)
+    transform = ToString()
+    name = :termination_results_comparison
+    return SingleComparison(name, subjects, transform)
+end
+
+function create_total_time_single_comparison(ts::Vector{<:TimeResults})
+    subjects = create_total_time_subject.(ts)
+    transform = ToString()
+    name = :total_time_comparison
+    return SingleComparison(name, subjects, transform)
+end
+
+function create_upper_bound_single_comparison(ts::Vector{<:ObjectiveResults})
+    subjects = create_upper_bound_subject.(ts)
+    transform = Truncate(2)
+    name = :upper_bound_comparison
+    return SingleComparison(name, subjects, transform)
+end
+
+function create_lower_bound_single_comparison(ts::Vector{<:ObjectiveResults})
+    subjects = create_lower_bound_subject.(ts)
+    transform = Truncate(2)
+    name = :lower_bound_comparison
+    return SingleComparison(name, subjects, transform)
+end
+
+function create_bounds_single_comparison(ts::Vector{<:ObjectiveResults})
+    subjects = create_bounds_subject.(ts)
+    transform = Truncate(2)
+    name = :bounds_comparison
+    return SingleComparison(name, subjects, transform)
+end
