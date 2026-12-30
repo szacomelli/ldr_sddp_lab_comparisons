@@ -165,8 +165,7 @@ function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) e
 function display_figure(p) display(p) end
 
 function plot_nested_bar(plot_data, row_labels, series_labels,
-                         title, xlabel, ylabel,
-                         img_name;
+                         title, xlabel, ylabel;
                          bw = 0.8,                    # bar group width
                          colors = :tab10,             # bar colors: palette name or vector
                          legend_title = "",
@@ -174,8 +173,7 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
                          value_labels = true,         # print values above bars
                          other_labels = false,
                          other_values = nothing,
-                         log_scale = false,
-                         yscale = log_scale ? :log10 : :identity,
+                         yscale = :identity,
                          show_legend = !annotate_bars,
                          legend_position = :outertopright,
                          title_size = 13,             # main title font size
