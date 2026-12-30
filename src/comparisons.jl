@@ -23,15 +23,16 @@ end
 struct SingleComparison <: Comparison
     name::Symbol
     subjects::Vector{<:Subject}
-    target::TargetData
+    transform::Transformation
 end
 
 struct SeriesComparison <: Comparison
     name::Symbol
     # agrupa os subjects por id, como "número de estágios do problema" nos plots atuais
     subjects::Dict{Symbol, Vector{<:Subject}}
-    target::TargetDataType #será que deveria ser um dict também? permitiria comparações mais gerais do que Series
+    transform::Transformation #será que deveria ser um dict também? permitiria comparações mais gerais do que Series
     identifiers::Vector{Symbol} # tem que ser do tamanho do dict, são os ids que levam nos subjects
+    identifiers_category::Symbol
 end
 
 end
