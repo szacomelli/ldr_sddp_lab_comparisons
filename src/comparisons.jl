@@ -1,17 +1,5 @@
 module Comparisons
 
-include("models.jl")
-include("results.jl")
-
-using Models:
-    LDRModel,
-    SDDPModel
-
-using Results:
-    TimeResults,
-    ObjectiveResults,
-    TerminationResults
-
 abstract type Comparison end
 abstract type Subject end
 abstract type Transformation end
