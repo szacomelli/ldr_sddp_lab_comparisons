@@ -1,5 +1,17 @@
+include("plots.jl")
+
 using Plots
 using StatsPlots
+
+using Plots: Plot,
+    LinePlot,
+    LinePlotWithMarkers,
+    BarPlot,
+    PlotConfiguration,
+    SimpleConfiguration,
+    LinePlotAdditionlConfiguration,
+    LinePlotWithMarkersAdditionalConfiguration,
+    BarPlotAdditionalConfiguration
 
 abstract type PlotBackend end
 
