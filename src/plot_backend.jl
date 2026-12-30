@@ -107,51 +107,74 @@ end
 
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
 function display_figure(p) display(p) end
+
 function plot_nested_bar(plot_data, row_labels, series_labels,
                          title, xlabel, ylabel,
                          img_name;
-                         bw = 0.8,
-                         colors = :tab10,
+                         bw = 0.8,                    # bar group width
+                         colors = :tab10,             # bar colors: palette name or vector
                          legend_title = "",
-                         annotate_bars = false,   # put row labels under each bar
-                         value_labels = true,     # print values above bars
+                         annotate_bars = false,       # put row labels under each bar
+                         value_labels = true,         # print values above bars
                          other_labels = false,
                          other_values = nothing,
                          log_scale = false,
+                         yscale = log_scale ? :log10 : :identity,
+                         show_legend = !annotate_bars,
+                         legend_position = :outertopright,
+                         title_size = 13,             # main title font size
+                         label_size = 11,             # axis title font size
+                         axis_lw = nothing,           # frame thickness; nothing = default
+                         nyticks = nothing,           # approximate count; nothing = auto
                          plot_size = (800, 500))
     series, rows = length(series_labels), length(row_labels)
 
     size(plot_data) == (series, rows) ||
         throw(DimensionMismatch("plot_data must be $(series)×$(rows), got $(size(plot_data))"))
 
-    bar_colors = permutedims(collect(Plots.palette(colors, rows)))
-    ymin = min(0, minimum(plot_data))
-    ymax = maximum(plot_data) * 1.12
+    bar_colors = colors isa AbstractVector ?
+        [colors[mod1(b, length(colors))] for b in 1:rows] :
+        collect(Plots.palette(colors, rows))
+
+    if yscale == :identity
+        ymin = min(0, minimum(plot_data))
+        ymax = maximum(plot_data) * 1.12
+    else
+        all(>(0), plot_data) ||
+            throw(ArgumentError("log scales require all values to be positive"))
+        ymin = 10.0^floor(log10(0.9 * minimum(plot_data)))
+        ymax = maximum(plot_data) * 2      # headroom for value labels
+    end
+
+    # on log scales, bars must start from a positive baseline
+    base = yscale == :identity ? NamedTuple() : (; fillrange = ymin)
 
     p = groupedbar(
         1:series, plot_data;
         bar_position = :dodge,
         bar_width    = bw,
         label        = permutedims(string.(row_labels)),
-        color        = bar_colors,
+        color        = permutedims(bar_colors),
         linecolor    = :white,
         linewidth    = 0.8,
         title        = title,
         xlabel       = xlabel,
         ylabel       = ylabel,
         xticks       = (1:series, string.(series_labels)),
+        yticks       = nyticks === nothing ? :auto : nyticks,
         ylims        = (ymin, ymax),
-        legend       = annotate_bars ? false : :outertopright,
+        yscale       = yscale,
+        legend       = show_legend ? legend_position : false,
         legend_title = legend_title,
         framestyle   = :box,
         grid         = :y,
         gridalpha    = 0.25,
         foreground_color_legend = nothing,
-        titlefontsize = 13,
-        guidefontsize = 11,
+        titlefontsize = title_size,
+        guidefontsize = label_size,
         size          = plot_size,
         bottom_margin = annotate_bars ? 18Plots.mm : 5Plots.mm,
-        y_scale = log_scale ? :log10 : :identity
+        base...
     )
 
     # center of bar b within group g
@@ -172,14 +195,22 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
                 string(round(other_values[g, b]; digits = 2)))
             value_labels && push!(lines, string(round(plot_data[g, b]; digits = 2)))
             annotate!(p, bar_x(g, b), plot_data[g, b],
-                      text(join(lines, "\n"), 7, :bottom))
+                      Plots.text(join(lines, "\n"), 7, :bottom))
         end
+    end
+
+    # Thicker frame: draw a rectangle along the final axis limits
+    if axis_lw !== nothing
+        xl, yl = Plots.xlims(p), Plots.ylims(p)
+        plot!(p, [xl[1], xl[2], xl[2], xl[1], xl[1]],
+                 [yl[1], yl[1], yl[2], yl[2], yl[1]];
+              seriestype = :path, color = :black, lw = axis_lw,
+              label = "", primary = false)
+        plot!(p; xlims = xl, ylims = yl)
     end
 
     return p
 end
-
-using Plots
 
 const DEFAULT_MARKERS = [:circle, :square, :diamond, :utriangle, :dtriangle,
                          :star5, :hexagon, :pentagon, :cross, :xcross]
