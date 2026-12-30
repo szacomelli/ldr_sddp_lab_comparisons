@@ -19,7 +19,7 @@ end
 #cuidado: as matrizes em LinePlot e BarPlot têm significados diferentes
 struct BarPlot <: Plot
     values::Matrix{Float64} #mxn, m=barras, n=categorias
-    categories::Vector{Union{Float64, String}}
+    categories::Vector{Union{Float64, String, Int}}
     bar_names::Vector{String}
     title::String
     x_axis_title::String
@@ -46,7 +46,7 @@ end
 
 struct BarPlotAdditionalConfiguration <: PlotConfiguration
     bar_width::Union{Nothing,Float64} #1: padrão. 2: dobro
-    bar_colors::Union{Nothing,Vector{:Symbol}}
+    bar_colors::Union{Nothing,Vector{Symbol}}
     y_ticks_count::Union{Nothing, Int} #nothing: usa o padrão
 end
 struct SimpleConfiguration <: PlotConfiguration

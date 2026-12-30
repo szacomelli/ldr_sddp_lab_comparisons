@@ -1,12 +1,11 @@
-
+include("plots.jl")
 
 module PlotBackends
 
 import Plots as Plt
 using StatsPlots
 
-include("plots.jl")
-using .Plots: Plot,
+using ..Plots: Plot,
     LinePlot,
     LinePlotWithMarkers,
     BarPlot,
@@ -27,12 +26,12 @@ function display_plot(::Plot, ::PlotConfiguration, ::PlotBackend) end
 function save_plot(::String, ::Plot, ::PlotConfiguration, ::PlotBackend) end
 
 function display_plot(plot::Plot, config::PlotConfiguration, ::JuliaBackend)
-    p = build_plot(plot, config, JuliaBackend)
+    p = build_plot(plot, config, JuliaBackend())
     display_figure(p)
 end
 
 function save_plot(image_name::String, plot::Plot, config::PlotConfiguration, ::JuliaBackend)
-    p = build_plot(plot, config, JuliaBackend)
+    p = build_plot(plot, config, JuliaBackend())
     path = joinpath(pwd(), "plots")
     if config.path_to_save != nothing
         path = config.path_to_save
@@ -57,7 +56,7 @@ function translate_config(line_config::LinePlotAdditionalConfiguration, ::JuliaB
     line_styles = line_config.line_styles
     colors = :tab10
     if line_colors != nothing
-        colors = [color_map(line_colors[i]) for i in 1:length(line_colors)]
+        colors = [color_map[line_colors[i]] for i in 1:length(line_colors)]
     end
 
     linestyles = :solid
@@ -92,18 +91,18 @@ end
 
 function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     line_config = config.additional_configuration_by_type
-    observation_count = length(plot.observations)
+    series_count = size(plot.series, 1)
     x = plot.observations
-    ys = [plot.series[i, :] for i in 1:observation_count]
+    ys = [plot.series[i, :] for i in 1:series_count]
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
-    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend())
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend())
 
     title = plot.title
     x_title = plot.x_axis_title
     y_title = plot.y_axis_title
 
-    p = plot_lines(x, ys;
+    p = plot_lines(x, ys...;
                     series_names = plot.legend,   # legend names for the lines
                     labels       = nothing,   # per-point labels (numbers or strings)
                     stds         = nothing,   # per-point std -> CI band
@@ -140,15 +139,15 @@ end
 function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::JuliaBackend)
     marker_config = config.additional_configuration_by_type
     line_config = marker_config.line_config
-    observation_count = length(plot.plot.observations)
+    series_count = size(plot.plot.series, 1)
 
     x = plot.plot.observations
-    ys = [plot.plot.series[i, :] for i in 1:observation_count]
-    labels = [plot.marker_values[i, :] for i in 1:observation_count]
+    ys = [plot.plot.series[i, :] for i in 1:series_count]
+    labels = [plot.marker_values[i, :] for i in 1:series_count]
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
-    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend)
-    markers, ms = translate_config(marker_config, JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend())
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend())
+    markers, ms = translate_config(marker_config, JuliaBackend())
 
     title = plot.plot.title
     x_title = plot.plot.x_axis_title
@@ -184,10 +183,10 @@ function translate_config(config::BarPlotAdditionalConfiguration, ::JuliaBackend
 
     colors = :tab10
     if config.bar_colors != nothing
-        colors = [color_map(config.bar_colors[i]) for i in 1:length(config.bar_colors)]
+        colors = [color_map[config.bar_colors[i]] for i in 1:length(config.bar_colors)]
     end
 
-    nyticks = config.y_tick_count
+    nyticks = config.y_ticks_count
     return bw, colors, nyticks
 end
 
@@ -198,8 +197,8 @@ function build_plot(plot::BarPlot, config::SimpleConfiguration, ::JuliaBackend)
     series_labels = plot.categories
     row_labels = plot.bar_names
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
-    bw, colors, nyticks = translate_config(bar_config, JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend())
+    bw, colors, nyticks = translate_config(bar_config, JuliaBackend())
 
     title = plot.title
     x_title = plot.x_axis_title
@@ -244,6 +243,7 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
                          axis_lw = nothing,           # frame thickness; nothing = default
                          nyticks = nothing,           # approximate count; nothing = auto
                          plot_size = (800, 500))
+    plot_data = transpose(plot_data)
     series, rows = length(series_labels), length(row_labels)
 
     size(plot_data) == (series, rows) ||
