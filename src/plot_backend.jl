@@ -104,8 +104,96 @@ function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     return p
 end
 
+
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
 function display_figure(p) display(p) end
+function plot_nested_bar(plot_data, row_labels, series_labels,
+                         title, xlabel, ylabel,
+                         img_name;
+                         bw = 0.8,
+                         colors = :tab10,
+                         legend_title = "",
+                         annotate_bars = false,   # put row labels under each bar
+                         value_labels = true,     # print values above bars
+                         other_labels = false,
+                         other_values = nothing,
+                         log_scale = false,
+                         plot_size = (800, 500))
+    series, rows = length(series_labels), length(row_labels)
+
+    size(plot_data) == (series, rows) ||
+        throw(DimensionMismatch("plot_data must be $(series)×$(rows), got $(size(plot_data))"))
+
+    bar_colors = permutedims(collect(Plots.palette(colors, rows)))
+    ymin = min(0, minimum(plot_data))
+    ymax = maximum(plot_data) * 1.12
+
+    p = groupedbar(
+        1:series, plot_data;
+        bar_position = :dodge,
+        bar_width    = bw,
+        label        = permutedims(string.(row_labels)),
+        color        = bar_colors,
+        linecolor    = :white,
+        linewidth    = 0.8,
+        title        = title,
+        xlabel       = xlabel,
+        ylabel       = ylabel,
+        xticks       = (1:series, string.(series_labels)),
+        ylims        = (ymin, ymax),
+        legend       = annotate_bars ? false : :outertopright,
+        legend_title = legend_title,
+        framestyle   = :box,
+        grid         = :y,
+        gridalpha    = 0.25,
+        foreground_color_legend = nothing,
+        titlefontsize = 13,
+        guidefontsize = 11,
+        size          = plot_size,
+        bottom_margin = annotate_bars ? 18Plots.mm : 5Plots.mm,
+        y_scale = log_scale ? :log10 : :identity
+    )
+
+    # center of bar b within group g
+    bar_x(g, b) = g - bw/2 + (b - 0.5) * bw / rows
+
+    if annotate_bars
+        lbl_font = Plots.font(8, :top, rotation = 90.0)
+        for g in 1:series, b in 1:rows
+            annotate!(p, bar_x(g, b), ymin, Plots.text(string(row_labels[b]), lbl_font))
+        end
+    end
+
+    if value_labels || other_labels
+        for g in 1:series, b in 1:rows
+            lines = String[]
+            other_labels && push!(lines, other_values[g, b] isa AbstractString ?
+                other_values[g, b] :
+                string(round(other_values[g, b]; digits = 2)))
+            value_labels && push!(lines, string(round(plot_data[g, b]; digits = 2)))
+            annotate!(p, bar_x(g, b), plot_data[g, b],
+                      text(join(lines, "\n"), 7, :bottom))
+        end
+    end
+
+    return p
+end
+
+using Plots
+
+const DEFAULT_MARKERS = [:circle, :square, :diamond, :utriangle, :dtriangle,
+                         :star5, :hexagon, :pentagon, :cross, :xcross]
+
+# Accept either one vector (shared by all series) or a vector of vectors (one per series)
+function _per_series(v, n)
+    v === nothing && return fill(nothing, n)
+    if !isempty(v) && first(v) isa AbstractVector
+        length(v) == n || throw(DimensionMismatch("expected $n per-series vectors, got $(length(v))"))
+        return collect(v)
+    end
+    return fill(v, n)
+end
+
 function plot_lines(x::AbstractVector, ys::AbstractVector...;
                     series_names = nothing,   # legend names for the lines
                     labels       = nothing,   # per-point labels (numbers or strings)
