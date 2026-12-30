@@ -24,6 +24,86 @@ function save_plot(image_name::String, plot::Plot, config::PlotConfiguration, ::
     mkpath(path)
     save_figure(p, joinpath(path, image_name))
 end
+
+function translate_config(line_config::LinePlotAdditionalConfiguration, ::JuliaBackend)
+    line_colors = line_config.line_colors
+    line_styles = line_config.line_styles
+    colors = :tab10
+    if line_colors != nothing
+        color_map = Dict(
+            :light_blue  => :lightskyblue,
+            :cobalt      => :royalblue,
+            :red         => :red,
+            :wine        => :maroon,
+            :dark_purple => :indigo,
+            :black       => :black,
+            :grey        => :gray,
+            :orange      => :darkorange
+        )
+        colors = [color_map(line_colors[i]) for i in 1:length(line_colors)]
+    end
+
+    linestyles = :solid
+    if line_styles != nothing
+        linestyles = line_styles
+    end
+
+    linewidth = 2
+    if line_config.line_width != nothing
+        linewidth = line_config.line_width
+    end
+
+    nxticks = line_config.x_ticks_count
+    nyticks = line_config.y_ticks_count
+    return colors, linestyles, linewidth, nxticks, nyticks
+end
+
+function translate_config(config::SimpleConfiguration, ::JuliaBackend)
+    axis_lw = config.axes_thickness
+    yscale = config.y_scale
+    show_legend = config.legend_on
+    title_size = 15
+    if config.title_size != nothing
+        title_size = config.title_size
+    end
+    label_size = 10
+    if config.axes_title_size != nothing
+        label_size = config.axes_title_size
+    end
+    return axis_lw, yscale, show_legend, title_size, label_size
+end
+
+function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
+    line_config = config.additional_configuration_by_type
+    observation_count = length(plot.observations)
+    x = plot.observations
+    ys = [plot.series[i, :] for i in 1:observation_count]
+
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, ::JuliaBackend)
+
+    p = plot_lines(x, ys;
+                    series_names = plot.legend,   # legend names for the lines
+                    labels       = nothing,   # per-point labels (numbers or strings)
+                    stds         = nothing,   # per-point std -> CI band
+                    label_names  = Dict(),    # optional label => legend text
+                    markers      = DEFAULT_MARKERS,
+                    colors       = colors,
+                    linestyles = linestyles,
+                    title = "", xlabel = "", ylabel = "",
+                    ms = 6, lw = linewidrh, band_alpha = 0.2,
+                    axis_lw         = nothing,          # frame thickness; nothing = backend default
+                    yscale          = :identity,        # :identity, :log10, :log2, :ln
+                    show_legend     = true,
+                    legend_position = :outertopright,
+                    title_size      = 14,               # main title font size
+                    label_size      = 11,               # axis title font size
+                    nxticks         = nxticks,          # approximate tick count; nothing = auto
+                    nyticks         = nyticks,
+                   )
+    return p
+end
+
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
 function display_figure(p) display(p) end
 function plot_lines(x::AbstractVector, ys::AbstractVector...;
