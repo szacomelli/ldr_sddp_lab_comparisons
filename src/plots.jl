@@ -31,7 +31,7 @@ abstract type PlotConfiguration end # manter ou descartar?
 struct LinePlotWithMarkersAdditionalConfiguration <: PlotConfiguration
     line_config::LinePlotAdditionalConfiguration
     marker_types::Union{Nothing,Vector{Symbol}}
-    marker_sizes::Union{Nothing,Vector{Float64}}
+    marker_size::Union{Nothing,Float64}
 end
 struct LinePlotAdditionalConfiguration <: PlotConfiguration
     #nothing usa o padrão
