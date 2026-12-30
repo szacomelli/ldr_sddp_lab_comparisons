@@ -27,13 +27,7 @@ struct BarPlot <: Plot
 end
 
 abstract type PlotConfiguration end # manter ou descartar?
-#cores: :light_blue, :cobalt, :red, :wine, :dark_purple, :black, :grey, :orange
-#line_styles: :solid, :dot, :dashdot, :dashdotdot
-struct LinePlotWithMarkersAdditionalConfiguration <: PlotConfiguration
-    line_config::LinePlotAdditionalConfiguration
-    marker_types::Union{Nothing,Vector{Symbol}}
-    marker_size::Union{Nothing,Float64} #default to 5
-end
+#
 struct LinePlotAdditionalConfiguration <: PlotConfiguration
     #nothing usa o padrão
     x_ticks_count::Union{Nothing, Int}
@@ -42,6 +36,14 @@ struct LinePlotAdditionalConfiguration <: PlotConfiguration
     line_colors::Union{Nothing, Vector{Symbol}} #nothing usa o padrão
     line_width::Union{Nothing, Int} #2 é o padrão
 end
+#cores: :light_blue, :cobalt, :red, :wine, :dark_purple, :black, :grey, :orange
+#line_styles: :solid, :dot, :dashdot, :dashdotdot
+struct LinePlotWithMarkersAdditionalConfiguration <: PlotConfiguration
+    line_config::LinePlotAdditionalConfiguration
+    marker_types::Union{Nothing,Vector{Symbol}}
+    marker_size::Union{Nothing,Float64} #default to 5
+end
+
 struct BarPlotAdditionalConfiguration <: PlotConfiguration
     bar_width::Union{Nothing,Float64} #1: padrão. 2: dobro
     bar_colors::Union{Nothing,Vector{:Symbol}}

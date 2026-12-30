@@ -1,17 +1,21 @@
-include("plots.jl")
 
-using Plots
+
+module PlotBackends
+
+import Plots as Plt
 using StatsPlots
 
-using Plots: Plot,
+include("plots.jl")
+using .Plots: Plot,
     LinePlot,
     LinePlotWithMarkers,
     BarPlot,
     PlotConfiguration,
     SimpleConfiguration,
-    LinePlotAdditionlConfiguration,
+    LinePlotAdditionalConfiguration,
     LinePlotWithMarkersAdditionalConfiguration,
     BarPlotAdditionalConfiguration
+
 
 abstract type PlotBackend end
 
@@ -23,12 +27,12 @@ function display_plot(::Plot, ::PlotConfiguration, ::PlotBackend) end
 function save_plot(::String, ::Plot, ::PlotConfiguration, ::PlotBackend) end
 
 function display_plot(plot::Plot, config::PlotConfiguration, ::JuliaBackend)
-    p = build_plot(plot, config, ::JuliaBackend)
+    p = build_plot(plot, config, JuliaBackend)
     display_figure(p)
 end
 
 function save_plot(image_name::String, plot::Plot, config::PlotConfiguration, ::JuliaBackend)
-    p = build_plot(plot, config, ::JuliaBackend)
+    p = build_plot(plot, config, JuliaBackend)
     path = joinpath(pwd(), "plots")
     if config.path_to_save != nothing
         path = config.path_to_save
@@ -92,8 +96,8 @@ function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     x = plot.observations
     ys = [plot.series[i, :] for i in 1:observation_count]
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
-    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, ::JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend)
 
     title = plot.title
     x_title = plot.x_axis_title
@@ -134,7 +138,7 @@ function translate_config(config::LinePlotWithMarkersAdditionalConfiguration, ::
 end
 
 function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::JuliaBackend)
-    marker_config config.additional_configuration_by_type
+    marker_config = config.additional_configuration_by_type
     line_config = marker_config.line_config
     observation_count = length(plot.plot.observations)
 
@@ -142,9 +146,9 @@ function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::Ju
     ys = [plot.plot.series[i, :] for i in 1:observation_count]
     labels = [plot.marker_values[i, :] for i in 1:observation_count]
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
-    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, ::JuliaBackend)
-    markers, ms = translate_config(marker_config, ::JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
+    colors, linestyles, linewidth, nxticks, nyticks = translate_config(line_config, JuliaBackend)
+    markers, ms = translate_config(marker_config, JuliaBackend)
 
     title = plot.plot.title
     x_title = plot.plot.x_axis_title
@@ -194,8 +198,8 @@ function build_plot(plot::BarPlot, config::SimpleConfiguration, ::JuliaBackend)
     series_labels = plot.categories
     row_labels = plot.bar_names
 
-    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
-    bw, colors, nyticks = translate_config(bar_config, ::JuliaBackend)
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend)
+    bw, colors, nyticks = translate_config(bar_config, JuliaBackend)
 
     title = plot.title
     x_title = plot.x_axis_title
@@ -247,7 +251,7 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
 
     bar_colors = colors isa AbstractVector ?
         [colors[mod1(b, length(colors))] for b in 1:rows] :
-        collect(Plots.palette(colors, rows))
+        collect(Plt.palette(colors, rows))
 
     if yscale == :identity
         ymin = min(0, minimum(plot_data))
@@ -286,7 +290,7 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
         titlefontsize = title_size,
         guidefontsize = label_size,
         size          = plot_size,
-        bottom_margin = annotate_bars ? 18Plots.mm : 5Plots.mm,
+        bottom_margin = annotate_bars ? 18Plt.mm : 5Plt.mm,
         base...
     )
 
@@ -294,9 +298,9 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
     bar_x(g, b) = g - bw/2 + (b - 0.5) * bw / rows
 
     if annotate_bars
-        lbl_font = Plots.font(8, :top, rotation = 90.0)
+        lbl_font = Plt.font(8, :top, rotation = 90.0)
         for g in 1:series, b in 1:rows
-            annotate!(p, bar_x(g, b), ymin, Plots.text(string(row_labels[b]), lbl_font))
+            annotate!(p, bar_x(g, b), ymin, Plt.text(string(row_labels[b]), lbl_font))
         end
     end
 
@@ -308,13 +312,13 @@ function plot_nested_bar(plot_data, row_labels, series_labels,
                 string(round(other_values[g, b]; digits = 2)))
             value_labels && push!(lines, string(round(plot_data[g, b]; digits = 2)))
             annotate!(p, bar_x(g, b), plot_data[g, b],
-                      Plots.text(join(lines, "\n"), 7, :bottom))
+                      Plt.text(join(lines, "\n"), 7, :bottom))
         end
     end
 
     # Thicker frame: draw a rectangle along the final axis limits
     if axis_lw !== nothing
-        xl, yl = Plots.xlims(p), Plots.ylims(p)
+        xl, yl = Plt.xlims(p), Plt.ylims(p)
         plot!(p, [xl[1], xl[2], xl[2], xl[1], xl[1]],
                  [yl[1], yl[1], yl[2], yl[2], yl[1]];
               seriestype = :path, color = :black, lw = axis_lw,
@@ -389,7 +393,7 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
     end
     shape_of = Dict(l => markers[mod1(i, length(markers))] for (i, l) in enumerate(all_labels))
 
-    pal = colors isa AbstractVector ? colors : Plots.palette(colors, max(n, 2))
+    pal = colors isa AbstractVector ? colors : Plt.palette(colors, max(n, 2))
 
     p = plot(; title = title, xlabel = xlabel, ylabel = ylabel,
              legend = show_legend ? legend_position : false,
@@ -428,7 +432,7 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
 
         # Thicker frame: draw a rectangle along the final axis limits
     if axis_lw !== nothing
-        xl, yl = Plots.xlims(p), Plots.ylims(p)
+        xl, yl = Plt.xlims(p), Plt.ylims(p)
         plot!(p, [xl[1], xl[2], xl[2], xl[1], xl[1]],
                  [yl[1], yl[1], yl[2], yl[2], yl[1]];
               color = :black, lw = axis_lw, linestyle = :solid,
@@ -437,4 +441,6 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
     end
 
     return p
+end
+
 end
