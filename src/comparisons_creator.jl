@@ -81,3 +81,78 @@ function create_bounds_single_comparison(ts::Vector{<:ObjectiveResults})
     name = :bounds_comparison
     return SingleComparison(name, subjects, transform)
 end
+
+function create_termination_series_comparison(
+    ts::Dict{Symbol, Vector{<:TerminationResults}},
+    identifiers::Vector{Symbol},
+    category::Symbol
+    )
+    subjects = Dict{Symbol, Vector{ValueSubject}}()
+    for i in 1:length(identifiers)
+        ts_id = identifiers[i]
+        subjects[ts_id] = create_termination_subject.(ts[ts_id])
+    end
+    transform = ToString()
+    name = Symbol("termination_results_by_"* string(category) *"_comparison")
+    return SeriesComparison(name, subjects, transform, identifiers, category)
+end
+
+function create_total_time_series_comparison(
+    ts::Dict{Symbol, Vector{<:TimeResults}},
+    identifiers::Vector{Symbol},
+    category::Symbol
+    )
+    subjects = Dict{Symbol, Vector{ValueSubject}}()
+    for i in 1:length(identifiers)
+        ts_id = identifiers[i]
+        subjects[ts_id] = create_total_time_subject.(ts[ts_id])
+    end
+    transform = ToString()
+    name = Symbol("total_time_by_"* string(category) *"_comparison")
+    return SeriesComparison(name, subjects, transform, identifiers, category)
+end
+
+function create_upper_bound_series_comparison(
+    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    identifiers::Vector{Symbol},
+    category::Symbol
+    )
+    subjects = Dict{Symbol, Vector{ValueSubject}}()
+    for i in 1:length(identifiers)
+        ts_id = identifiers[i]
+        subjects[ts_id] = create_upper_bound_subject.(ts[ts_id])
+    end
+    transform = Truncate(2)
+    name = Symbol("upper_bound_by_"* string(category) *"_comparison")
+    return SeriesComparison(name, subjects, transform, identifiers, category)
+end
+
+function create_lower_bound_series_comparison(
+    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    identifiers::Vector{Symbol},
+    category::Symbol
+    )
+    subjects = Dict{Symbol, Vector{ValueSubject}}()
+    for i in 1:length(identifiers)
+        ts_id = identifiers[i]
+        subjects[ts_id] = create_lower_bound_subject.(ts[ts_id])
+    end
+    transform = Truncate(2)
+    name = Symbol("lower_bound_by_"* string(category) *"_comparison")
+    return SeriesComparison(name, subjects, transform, identifiers, category)
+end
+
+function create_bounds_series_comparison(
+    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    identifiers::Vector{Symbol},
+    category::Symbol
+    )
+    subjects = Dict{Symbol, Vector{CollectionSubject}}()
+    for i in 1:length(identifiers)
+        ts_id = identifiers[i]
+        subjects[ts_id] = create_bounds_subject.(ts[ts_id])
+    end
+    transform = Truncate(2)
+    name = Symbol("bounds_by_"* string(category) *"_comparison")
+    return SeriesComparison(name, subjects, transform, identifiers, category)
+end
