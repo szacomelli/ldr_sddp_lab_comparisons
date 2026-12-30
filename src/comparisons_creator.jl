@@ -1,0 +1,39 @@
+function create_termination_subject(t::SDDPTerminationResults)
+    termination_status = t.termination_status
+    return subject = ValueSubject(:sddp_termination, termination_status)
+end
+
+function create_total_time_subject(t::LDRTimeResults)
+    total_time = t.optimization_time
+    return subject = ValueSubject(:ldr_total_time, total_time)
+end
+
+function create_total_time_subject(t::SDDPTimeResults)
+    total_time = t.train_time + t.simulation_rime
+    return subject = ValueSubject(:sddp_total_time, total_time)
+end
+
+function create_upper_bound_subject(t::LDRObjectiveResults)
+    upper_bound = t.primal_objective
+    return subject = ValueSubject(:ldr_upper_bound, upper_bound)
+end
+
+function create_upper_bound_subject(t::SDDPObjectiveResults)
+    upper_bound = t.upper_bound
+    return subject = ValueSubject(:sddp_upper_bound, upper_bound)
+end
+
+function create_lower_bound_subject(t::LDRObjectiveResults)
+    lower_bound = t.dual_objective
+    return subject = ValueSubject(:ldr_lower_bound, lower_bound)
+end
+
+function create_lower_bound_subject(t::SDDPObjectiveResults)
+    lower_bound = t.lower_bound
+    return subject = ValueSubject(:sddp_lower_bound, lower_bound)
+end
+
+function create_bounds_subject(t::LDRObjectiveResults)
+    bounds = (t.primal_objective, t.dual_objective)
+    return subject = CollectionSubject(:ldr_bounds, bounds)
+end
