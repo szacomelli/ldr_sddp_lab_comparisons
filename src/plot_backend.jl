@@ -175,6 +175,38 @@ function translate_config(config::BarPlotAdditionalConfiguration, ::JuliaBackend
     return bw, colors, nyticks
 end
 
+function build_plot(plot::BarPlot, config::SimpleConfiguration, ::JuliaBackend)
+    bar_config = config.additional_configuration_by_type
+
+    plot_data = plot.values
+    series_labels = plot.categories
+    row_labels = plot.bar_names
+
+    axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, ::JuliaBackend)
+    bw, colors, nyticks = translate_config(bar_config, ::JuliaBackend)
+
+    title = plot.title
+    x_title = plot.x_axis_title
+    y_title = plot.y_axis_title
+
+    return plot_nested_bar(plot_data, row_labels, series_labels,
+                         title, x_title, y_title;
+                         bw = bw,                    # bar group width
+                         colors = colors,             # bar colors: palette name or vector
+                         legend_title = "",
+                         annotate_bars = false,       # put row labels under each bar
+                         value_labels = true,         # print values above bars
+                         other_labels = false,
+                         other_values = nothing,
+                         yscale = yscale,
+                         show_legend = show_legend,
+                         legend_position = :outertopright,
+                         title_size = title_size,             # main title font size
+                         label_size = label_size,             # axis title font size
+                         axis_lw = axis_lw,           # frame thickness; nothing = default
+                         nyticks = nyticks,           # approximate count; nothing = auto
+                         plot_size = (800, 500))
+end
 
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
 function display_figure(p) display(p) end
