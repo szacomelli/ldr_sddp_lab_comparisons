@@ -3,8 +3,22 @@ module Comparisons
 abstract type Comparison end
 abstract type Subject end
 abstract type Transformation end
+function transform(::Any, ::Transformation) end
 
 struct Identity <: Transformation end
+
+struct ToString <: Transformation end
+function transform(v::Any, ::ToString) return string(v) end
+
+struct Truncate <: Transformation
+    decimal_places::Int
+end
+function transform(v::Union{Float64, Int}, t::Truncate)
+    trunc(v; digits=t.decimal_places)
+end
+function transform(v::Union{Vector{Union{Float64, Int}}, Tuple{Union{Float64, Int}}}, t::Truncate)
+    return transform.(v, Ref(t))
+end
 
 struct RecordSubject <: Subject #representa a ideia de um objeto com campos e valores
     name::Symbol
