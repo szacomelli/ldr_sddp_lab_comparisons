@@ -1,3 +1,7 @@
+function create_termination_subject(t::LDRTerminationResults)
+    termination_status = t.termination_status
+    return subject = ValueSubject(:ldr_termination, termination_status)
+end
 function create_termination_subject(t::SDDPTerminationResults)
     termination_status = t.termination_status
     return subject = ValueSubject(:sddp_termination, termination_status)
@@ -37,6 +41,12 @@ function create_bounds_subject(t::LDRObjectiveResults)
     bounds = (t.primal_objective, t.dual_objective)
     return subject = CollectionSubject(:ldr_bounds, bounds)
 end
+
+function create_bounds_subject(t::SDDPObjectiveResults)
+    bounds = (t.upper_bound, t.lower_bound)
+    return subject = CollectionSubject(:sddp_bounds, bounds)
+end
+
 function create_termination_single_comparison(ts::Vector{<:TerminationResults})
     subjects = create_termination_subject.(ts)
     transform = ToString()
