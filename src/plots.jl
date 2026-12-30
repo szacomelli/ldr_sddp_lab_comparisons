@@ -16,11 +16,12 @@ struct LinePlotWithMarkers <: Plot
     marker_values::Matrix{Union{Float64, String}}
 end
 
+#cuidado: as matrizes em LinePlot e BarPlot têm significados diferentes
 struct BarPlot <: Plot
-    values::Matrix{Float64} #mxn, m=series diferentes, n=observacoes
+    values::Matrix{Float64} #mxn, m=barras, n=categorias
     categories::Vector{Union{Float64, String}}
+    bar_names::Vector{String}
     title::String
-    legend::Vector{String}
     x_axis_title::String
     y_axis_title::String
 end
@@ -31,7 +32,7 @@ abstract type PlotConfiguration end # manter ou descartar?
 struct LinePlotWithMarkersAdditionalConfiguration <: PlotConfiguration
     line_config::LinePlotAdditionalConfiguration
     marker_types::Union{Nothing,Vector{Symbol}}
-    marker_size::Union{Nothing,Float64}
+    marker_size::Union{Nothing,Float64} #default to 5
 end
 struct LinePlotAdditionalConfiguration <: PlotConfiguration
     #nothing usa o padrão
