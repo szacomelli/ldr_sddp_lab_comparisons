@@ -25,12 +25,7 @@ function save_plot(image_name::String, plot::Plot, config::PlotConfiguration, ::
     save_figure(p, joinpath(path, image_name))
 end
 
-function translate_config(line_config::LinePlotAdditionalConfiguration, ::JuliaBackend)
-    line_colors = line_config.line_colors
-    line_styles = line_config.line_styles
-    colors = :tab10
-    if line_colors != nothing
-        color_map = Dict(
+const color_map = Dict(
             :light_blue  => :lightskyblue,
             :cobalt      => :royalblue,
             :red         => :red,
@@ -40,6 +35,12 @@ function translate_config(line_config::LinePlotAdditionalConfiguration, ::JuliaB
             :grey        => :gray,
             :orange      => :darkorange
         )
+
+function translate_config(line_config::LinePlotAdditionalConfiguration, ::JuliaBackend)
+    line_colors = line_config.line_colors
+    line_styles = line_config.line_styles
+    colors = :tab10
+    if line_colors != nothing
         colors = [color_map(line_colors[i]) for i in 1:length(line_colors)]
     end
 
@@ -159,6 +160,20 @@ function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::Ju
     return p
 end
 
+function translate_config(config::BarPlotAdditionalConfiguration, ::JuliaBackend)
+    bw = 1
+    if config.bar_width != nothing
+        bw = config.bar_width
+    end
+
+    colors = :tab10
+    if config.bar_colors != nothing
+        colors = [color_map(config.bar_colors[i]) for i in 1:length(config.bar_colors)]
+    end
+
+    nyticks = config.y_tick_count
+    return bw, colors, nyticks
+end
 
 
 function save_figure(p, img_name) img_name === nothing || savefig(p, img_name) end
