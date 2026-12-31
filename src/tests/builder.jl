@@ -3,8 +3,9 @@ Pkg.activate("..")
 
 # builder.jl includes results.jl / models.jl (and therefore problem.jl) and, inside
 # `module Builder`, builder_utils.jl
-include("../builder.jl")
+include("../modules.jl")
 
+using .Modules
 using .Builder
 using .Models:
     Model, LDRModel, SDDPModel, Expectation, CVaR,

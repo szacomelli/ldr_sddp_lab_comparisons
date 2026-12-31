@@ -1,26 +1,18 @@
-include("results.jl")
-include("models.jl")
-
-
 module Builder
 
 using ..Results
+using ..Problem
 using ..Models
-using ..Models:
-    Model, LDRModel, SDDPModel, CVaR, Expectation,
-    LDRStoppingRule, BoundStalling,
-    IterationLimit, TimeLimit, StoppingRule,
-    InSampleSimulationScheme, OutOfSampleSimulationScheme,
-    SimulationSampleScheme,
-    SumBreakpoints, CombinatorialBreakpoints
-using ..Problem: HydroDispatchProblem, Hydro, Thermal, InflowVariable,
-                 TruncatedNormal, FCFCutsApproximation
+
 using MathOptInterface: AbstractOptimizer
 using LinearDecisionRules
 using SDDP
 using SDDPlab
 using lab2ldr
 using JuMP
+
+import ..Models: Model, LDRModel, SDDPModel
+
 include("builder_utils.jl")
 
 abstract type Optimizer end
@@ -104,16 +96,19 @@ end
 
 function builder(model::LDRModel, optimizer::MOIOptimizer)
     if !(CONFIG.parameters[:lab_built] && CONFIG.parameters[:lab_problem] == model.problem)
+        @info("Creating SDDPlab config files")
         create_lab_config(model)
         if !(CONFIG.parameters[:lab_built] && CONFIG.parameters[:lab_problem] == model.problem)
             error("it was not possible to create the configuration of SDDPlab")
         end
     end
 
+    @info("Building LDRInstance")
     concrete_model = build_model(CONFIG.parameters[:lab_path], optimizer.concrete_optimizer; n_breakpoints = model.simple_breakpoints_count)
     runnable = LDRRunnable(concrete_model)
     add_combinatorial_breakpoints!(runnable, model)
     instance = LDRSolveInstance(runnable, optimizer, model, false, nothing)
+    @info("Built LDRInstance succesfully")
     return instance
 end
 
@@ -160,26 +155,33 @@ function builder(model::SDDPModel, optimizer::MOIOptimizer)
          && CONFIG.parameters[:lab_problem] == model.problem
          && CONFIG.parameters[:lab_includes_sddp_config]
          && CONFIG.parameters[:lab_model] === model)
+        @info("Creating SDDPlab config files")
         create_lab_config(model)
         if !(CONFIG.parameters[:lab_built] && CONFIG.parameters[:lab_problem] == model.problem)
             error("it was not possible to create the configuration of SDDPlab")
         end
     end
 
+    @info("Building SDDPInstance")
     lab_study = SDDPlab.read_study(CONFIG.parameters[:lab_path])
     lab_model = SDDPlab.build(lab_study, optimizer.concrete_optimizer)
     concrete_model = lab_model.policy_graph
     stopping_rules = translate_stopping_rules(model.stopping_rules)
     runnable = SDDPRunnable(concrete_model, lab_study, lab_model, stopping_rules, model.simulation_scheme)
     instance = SDDPSolveInstance(runnable, optimizer, model, false, nothing)
+    @info("Built SDDPInstance succesfully")
     return instance
 end
 
 # ---------- LDRRunnable
 
 function run(runnable::LDRRunnable)
+    @info("Running concrete LDR model")
     m = runnable.concrete_model
+    set_attribute(m, LinearDecisionRules.Formulations(),
+    [PrimalLDR(), DualLDR(; attributes = ["solver" => "ipx", "run_crossover" => "on"])])
     dt = @elapsed optimize!(m)
+    @info("Ran concrete LDR model succesfully")
 
     primal = objective_value(m)  # limite superior (regra primal)
     dual   = objective_bound(m)  # limite inferior (regra dual)
@@ -407,6 +409,7 @@ end
 
 
 function run(runnable::SDDPRunnable)
+    @info("Running concrete SDDP model")
     model = runnable.lab_model
     create_final_cuts!(runnable)
 
@@ -418,6 +421,7 @@ function run(runnable::SDDPRunnable)
 
     #sdt = @elapsed simulation = SDDPlab.simulate(study, model)    # simula a politica treinada
     sdt = run_simulation(runnable::SDDPRunnable, policy)
+    @info("Ran concrete SDDP model succesfully")
     upper, lower, ci = get_sddp_bounds(runnable, policy)
 
     time_results = SDDPTimeResults(pdt, sdt)
@@ -459,5 +463,12 @@ mutable struct SDDPSolveInstance <: SolveInstance
     has_ran::Bool #preciso pensar em um nome melhor para essa variável
     results::Union{SDDPAggregateResults, Nothing} #é preenchido só depois da instance ter rodado
 end
+
+export builder,
+    run,
+    MOIOptimizer,
+    SolveInstance,
+    LDRSolveInstance,
+    SDDPSolveInstance
 
 end

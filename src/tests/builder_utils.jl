@@ -1,10 +1,9 @@
 using Pkg
 Pkg.activate("..")
 
-include("../results.jl")
-include("../models.jl")
+include("../modules.jl")
 
-
+using .Modules
 using .Results
 using .Models:
     Model,

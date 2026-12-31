@@ -48,6 +48,11 @@ struct SDDPAggregateResults <: AggregateResults
 end
 
 export
+    Results,
+    TimeResults,
+    ObjectiveResults,
+    TerminationResults,
+    AggregateResults,
     LDRTimeResults,
     SDDPTimeResults,
     LDRObjectiveResults,

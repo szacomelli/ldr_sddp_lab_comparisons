@@ -1,7 +1,17 @@
+module ComparisonCreator
+
+using ..Problem
+using ..Models
+using ..Results
+using ..Comparisons
+
+function single_comparison_creator(::Vector{Results}) end
+
 function create_termination_subject(t::LDRTerminationResults)
     termination_status = t.termination_status
     return subject = ValueSubject(:ldr_termination, termination_status)
 end
+
 function create_termination_subject(t::SDDPTerminationResults)
     termination_status = t.termination_status
     return subject = ValueSubject(:sddp_termination, termination_status)

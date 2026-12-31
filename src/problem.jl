@@ -55,6 +55,15 @@ struct HydroDispatchProblem <: StochasticProblem
     future_cost_function::FutureCostFunction
 end
 
-export HydroDispatchProblem, Hydro, Thermal, FCFCutsApproximation, Variable, InflowVariable
+export HydroDispatchProblem,
+    Hydro,
+    Thermal,
+    FutureCostFunction,
+    FCFCutsApproximation,
+    InflowDistribution,
+    TruncatedNormal,
+    TruncatedMultivariateNormal,
+    Variable,
+    InflowVariable
 
 end

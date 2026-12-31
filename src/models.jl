@@ -72,9 +72,17 @@ export
     Model,
     LDRModel,
     SDDPModel,
+    CombinatorialBreakpoints,
     SumBreakpoints,
+    RiskMeasure,
     Expectation,
+    CVaR,
+    StoppingRule,
     IterationLimit,
+    TimeLimit,
+    BoundStalling,
+    LDRStoppingRule,
+    SimulationSampleScheme,
     InSampleSimulationScheme,
     OutOfSampleSimulationScheme
 end

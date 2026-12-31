@@ -59,4 +59,14 @@ struct SimpleConfiguration <: PlotConfiguration
     path_to_save::Union{Nothing,String} # default to pwd()/plots
 end
 
+export Plot,
+    PlotConfiguration,
+    LinePlot,
+    LinePlotWithMarkers,
+    BarPlot,
+    LinePlotAdditionalConfiguration,
+    LinePlotWithMarkersAdditionalConfiguration,
+    BarPlotAdditionalConfiguration,
+    SimpleConfiguration
+
 end
