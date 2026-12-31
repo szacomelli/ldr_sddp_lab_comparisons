@@ -47,6 +47,65 @@ function create_bounds_subject(t::SDDPObjectiveResults)
     return subject = CollectionSubject(:sddp_bounds, bounds)
 end
 
+function string_representation(p::FCFCutsApproximation)
+    return string(length(p.intercepts)) * " cortes"
+end
+
+function string_representation(p::HydroDispatchProblem)
+    stages = string(p.stages) * " estágios"
+    hydro_count = string(length(p.hydros)) * "hidrelétricas"
+    thermal_count = string(length(p.thermals)) * "termelétricas"
+    fcf = string_representation(p.future_cost_function)
+    return "HydroDispatchProblem com " *
+        join([stages, hydro_count, thermal_count, fcf], ", ")
+end
+
+function string_representation(p::Union{Int, Float64, String, Symbol, Bool}) return string(p) end
+
+function string_representation(p::SumBreakpoints)
+    return "SumBreakpoints com " * string(p.breakpoints_count) * " breakpoints"
+end
+
+function string_representation(p::IterationLimit) return "IterationLimit: $(p.max_iterations)" end
+function string_representation(p::TimeLimit) return "TimeLimit: $(p.max_time)" end
+function string_representation(p::BoundStalling) return "BoundStalling: $(p.iteration_number); atol=$(p.atol), rtol=$(p.rtol)" end
+function string_representation(p::LDRStoppingRule)
+    return "LDRStoppingRule: bound=($(p.upper_bound), $(p.lower_bound)), tol=$(p.tol), time=$(p.time_multiplication_factor)x$(p.optimization_time)"
+end
+
+function string_representation(p::Expectation) return "Risco neutro" end
+function string_representation(p::CVaR) return "CVaR: α=$(p.alpha), λ=$(p.lambda)" end
+
+function string_representation(p::InSampleSimulationScheme) return "Simulação in-sample" end
+function string_representation(p::OutOfSampleSimulationScheme) return "Simulação out-of-sample: $(p.sample_size) amostras" end
+
+function get_field_values(t::Model)
+    return Dict(
+        Symbol(string(field)) => string_representation(getfield(t, field))
+        for field in fieldnames(typeof(t))
+    )
+end
+
+function create_model_subject(t::LDRModel)
+    field_values = get_field_values(t)
+    name = :ldr_model
+    return RecordSubject(name, field_values)
+end
+
+function create_model_subject(t::SDDPModel)
+    field_values = get_field_values(t)
+    name = :sddp_model
+    return RecordSubject(name, field_values)
+end
+
+function create_models_profile_single_comparison(ts::Vector{<:Model})
+    subjects = create_model_subject.(ts)
+    transform = Identity()
+    name = :models_profile_comparison
+    subjects_category = :model_profile
+    return SingleComparison(name, subjects, subjects_category, transform)
+end
+
 function create_termination_single_comparison(ts::Vector{<:TerminationResults})
     subjects = create_termination_subject.(ts)
     transform = ToString()
