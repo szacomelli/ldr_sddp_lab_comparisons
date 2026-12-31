@@ -13,7 +13,7 @@ function create_total_time_subject(t::LDRTimeResults)
 end
 
 function create_total_time_subject(t::SDDPTimeResults)
-    total_time = t.train_time + t.simulation_rime
+    total_time = t.train_time + t.simulation_time
     return subject = ValueSubject(:sddp_total_time, total_time)
 end
 
@@ -38,12 +38,12 @@ function create_lower_bound_subject(t::SDDPObjectiveResults)
 end
 
 function create_bounds_subject(t::LDRObjectiveResults)
-    bounds = (t.primal_objective, t.dual_objective)
+    bounds = Dict(:upper => t.primal_objective, :lower => t.dual_objective)
     return subject = CollectionSubject(:ldr_bounds, bounds)
 end
 
 function create_bounds_subject(t::SDDPObjectiveResults)
-    bounds = (t.upper_bound, t.lower_bound)
+    bounds = Dict(:upper => t.upper_bound, :lower => t.lower_bound)
     return subject = CollectionSubject(:sddp_bounds, bounds)
 end
 
@@ -51,39 +51,44 @@ function create_termination_single_comparison(ts::Vector{<:TerminationResults})
     subjects = create_termination_subject.(ts)
     transform = ToString()
     name = :termination_results_comparison
-    return SingleComparison(name, subjects, transform)
+    subjects_category = :termination
+    return SingleComparison(name, subjects, subjects_category, transform)
 end
 
 function create_total_time_single_comparison(ts::Vector{<:TimeResults})
     subjects = create_total_time_subject.(ts)
     transform = ToString()
     name = :total_time_comparison
-    return SingleComparison(name, subjects, transform)
+    subjects_category = :total_time
+    return SingleComparison(name, subjects, subjects_category, transform)
 end
 
 function create_upper_bound_single_comparison(ts::Vector{<:ObjectiveResults})
     subjects = create_upper_bound_subject.(ts)
     transform = Truncate(2)
     name = :upper_bound_comparison
-    return SingleComparison(name, subjects, transform)
+    subjects_category = :upper_bound
+    return SingleComparison(name, subjects, subjects_category, transform)
 end
 
 function create_lower_bound_single_comparison(ts::Vector{<:ObjectiveResults})
     subjects = create_lower_bound_subject.(ts)
     transform = Truncate(2)
     name = :lower_bound_comparison
-    return SingleComparison(name, subjects, transform)
+    subjects_category = :lower_bound
+    return SingleComparison(name, subjects, subjects_category, transform)
 end
 
 function create_bounds_single_comparison(ts::Vector{<:ObjectiveResults})
     subjects = create_bounds_subject.(ts)
     transform = Truncate(2)
     name = :bounds_comparison
-    return SingleComparison(name, subjects, transform)
+    subjects_category = :bound
+    return SingleComparison(name, subjects, subjects_category, transform)
 end
 
 function create_termination_series_comparison(
-    ts::Dict{Symbol, Vector{<:TerminationResults}},
+    ts::AbstractDict{Symbol, <:AbstractVector},
     identifiers::Vector{Symbol},
     category::Symbol
     )
@@ -94,11 +99,12 @@ function create_termination_series_comparison(
     end
     transform = ToString()
     name = Symbol("termination_results_by_"* string(category) *"_comparison")
+    subjects_category = :termination
     return SeriesComparison(name, subjects, transform, identifiers, category)
 end
 
 function create_total_time_series_comparison(
-    ts::Dict{Symbol, Vector{<:TimeResults}},
+    ts::AbstractDict{Symbol, <:AbstractVector},
     identifiers::Vector{Symbol},
     category::Symbol
     )
@@ -109,11 +115,12 @@ function create_total_time_series_comparison(
     end
     transform = ToString()
     name = Symbol("total_time_by_"* string(category) *"_comparison")
+    subjects_category = :total_time
     return SeriesComparison(name, subjects, transform, identifiers, category)
 end
 
 function create_upper_bound_series_comparison(
-    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    ts::AbstractDict{Symbol, <:AbstractVector},
     identifiers::Vector{Symbol},
     category::Symbol
     )
@@ -124,11 +131,12 @@ function create_upper_bound_series_comparison(
     end
     transform = Truncate(2)
     name = Symbol("upper_bound_by_"* string(category) *"_comparison")
+    subjects_category = :uupper_bound
     return SeriesComparison(name, subjects, transform, identifiers, category)
 end
 
 function create_lower_bound_series_comparison(
-    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    ts::AbstractDict{Symbol, <:AbstractVector},
     identifiers::Vector{Symbol},
     category::Symbol
     )
@@ -139,11 +147,12 @@ function create_lower_bound_series_comparison(
     end
     transform = Truncate(2)
     name = Symbol("lower_bound_by_"* string(category) *"_comparison")
+    subjects_category = :lower_bound
     return SeriesComparison(name, subjects, transform, identifiers, category)
 end
 
 function create_bounds_series_comparison(
-    ts::Dict{Symbol, Vector{<:ObjectiveResults}},
+    ts::AbstractDict{Symbol, <:AbstractVector},
     identifiers::Vector{Symbol},
     category::Symbol
     )
@@ -154,5 +163,8 @@ function create_bounds_series_comparison(
     end
     transform = Truncate(2)
     name = Symbol("bounds_by_"* string(category) *"_comparison")
+    subjects_category = :bound
     return SeriesComparison(name, subjects, transform, identifiers, category)
+end
+
 end
