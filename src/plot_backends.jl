@@ -92,7 +92,7 @@ end
 function build_plot(plot::LinePlot, config::SimpleConfiguration, ::JuliaBackend)
     line_config = config.additional_configuration_by_type
     series_count = size(plot.series, 1)
-    x = plot.observations
+    x = plot.periods
     ys = [plot.series[i, :] for i in 1:series_count]
 
     axis_lw, yscale, show_legend, title_size, label_size = translate_config(config, JuliaBackend())
@@ -141,7 +141,7 @@ function build_plot(plot::LinePlotWithMarkers, config::SimpleConfiguration, ::Ju
     line_config = marker_config.line_config
     series_count = size(plot.plot.series, 1)
 
-    x = plot.plot.observations
+    x = plot.plot.periods
     ys = [plot.plot.series[i, :] for i in 1:series_count]
     labels = [plot.marker_values[i, :] for i in 1:series_count]
 
@@ -342,6 +342,7 @@ function _per_series(v, n)
     return fill(v, n)
 end
 
+# x doesnt need to be a vector of numbers; it can be any symbol vector
 function plot_lines(x::AbstractVector, ys::AbstractVector...;
                     series_names = nothing,   # legend names for the lines
                     labels       = nothing,   # per-point labels (numbers or strings)
@@ -395,12 +396,22 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
 
     pal = colors isa AbstractVector ? colors : Plt.palette(colors, max(n, 2))
 
+    nxticks_arg = :auto
+    if nxticks === nothing
+        #nxticks_arg = :auto
+        x_positions = range(1, length(x))
+        nxticks_arg = (x_positions, x)
+    else
+        x_positions = round.(Int, range(1, length(x); length=nxticks))
+        nxticks_arg = (x_positions, x[x_positions])
+    end
+
     p = plot(; title = title, xlabel = xlabel, ylabel = ylabel,
              legend = show_legend ? legend_position : false,
              framestyle = :box, grid = :y, gridalpha = 0.25, size = (800, 500),
              yscale = yscale,
              titlefontsize = title_size, guidefontsize = label_size,
-             xticks = nxticks === nothing ? :auto : nxticks,
+             xticks = nxticks_arg,
              yticks = nyticks === nothing ? :auto : nyticks)
 
     lstyles = linestyles isa AbstractVector ? linestyles : fill(linestyles, n)
@@ -409,15 +420,16 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
         rib = sds[i] === nothing ? nothing : sds[i]
 
         # line + CI band
-        plot!(p, x, ys[i]; color = c, lw = lw, label = names[i],
+        plot!(p, range(1,length(x)), ys[i]; color = c, lw = lw, label = names[i],
               linestyle = lstyles[mod1(i, length(lstyles))],
               ribbon = rib, fillalpha = band_alpha)
 
+        ss = [j for j in range(1,length(x))]
         # markers, grouped by label
         if labs[i] !== nothing
             for l in unique(labs[i])
                 idx = findall(==(l), labs[i])
-                scatter!(p, x[idx], ys[i][idx];
+                scatter!(p, ss[idx], ys[i][idx];
                          color = c, markershape = shape_of[l], ms = ms,
                          markerstrokecolor = :white, label = "")
             end
