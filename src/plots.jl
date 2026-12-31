@@ -4,7 +4,7 @@ abstract type Plot end
 
 struct LinePlot <: Plot
     series::Matrix{Float64} #mxn, m=series diferentes, n=observacoes
-    observations::Vector{Float64}
+    periods::Vector{Any}
     title::String
     legend::Vector{String}
     x_axis_title::String
