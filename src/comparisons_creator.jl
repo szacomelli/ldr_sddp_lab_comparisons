@@ -200,7 +200,7 @@ function create_upper_bound_series_comparison(
     end
     transform = Truncate(2)
     name = Symbol("upper_bound_by_"* string(category) *"_comparison")
-    subjects_category = :uupper_bound
+    subjects_category = :upper_bound
     return SeriesComparison(name, subjects, transform, identifiers, category)
 end
 
