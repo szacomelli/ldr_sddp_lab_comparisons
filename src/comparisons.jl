@@ -37,6 +37,14 @@ function transform(v::CollectionSubject, ::Identity) return v.values end
 
 struct ToString <: Transformation end
 function transform(v::Any, ::ToString) return string(v) end
+function transform(v::ValueSubject, t::ToString) return transform(v.value, t) end
+function transform(v::CollectionSubject, t::ToString)
+    d = Dict{Symbol, Any}()
+    for (key, value) in v.values
+        d[key] = transform(value, t)
+    end
+    return d
+end
 
 struct Truncate <: Transformation
     decimal_places::Int
