@@ -33,7 +33,7 @@ function create_upper_bound_subject(t::LDRObjectiveResults)
 end
 
 function create_upper_bound_subject(t::SDDPObjectiveResults)
-    upper_bound = t.upper_bound
+    upper_bound = t.upper_bound + t.upper_bound_deviation
     return subject = ValueSubject(:sddp_upper_bound, upper_bound)
 end
 
@@ -53,7 +53,7 @@ function create_bounds_subject(t::LDRObjectiveResults)
 end
 
 function create_bounds_subject(t::SDDPObjectiveResults)
-    bounds = Dict(:upper => t.upper_bound, :lower => t.lower_bound)
+    bounds = Dict(:upper => t.upper_bound + t.upper_bound_deviation, :lower => t.lower_bound)
     return subject = CollectionSubject(:sddp_bounds, bounds)
 end
 
@@ -237,5 +237,17 @@ function create_bounds_series_comparison(
     subjects_category = :bound
     return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
+
+export
+    create_termination_single_comparison,
+    create_total_time_single_comparison,
+    create_upper_bound_single_comparison,
+    create_lower_bound_single_comparison,
+    create_bounds_single_comparison,
+    create_termination_series_comparison,
+    create_total_time_series_comparison,
+    create_upper_bound_series_comparison,
+    create_lower_bound_series_comparison,
+    create_bounds_series_comparison
 
 end

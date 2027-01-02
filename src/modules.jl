@@ -15,6 +15,7 @@ export Problem,
     Results,
     Builder,
     Comparisons,
+    ComparisonCreator,
     Plots,
     PlotBackends,
     PlotComparisons

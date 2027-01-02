@@ -59,4 +59,5 @@ function series_comparison_to_line_plot(comparison::SeriesComparison)
     return LinePlot(series, periods, title, legend, x_axis_title, y_axis_title)
 end
 
+export series_comparison_to_line_plot
 end

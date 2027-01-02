@@ -455,4 +455,9 @@ function plot_lines(x::AbstractVector, ys::AbstractVector...;
     return p
 end
 
+export JuliaBackend,
+    build_plot,
+    save_plot,
+    display_plot
+
 end
