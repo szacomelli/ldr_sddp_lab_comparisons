@@ -63,8 +63,8 @@ end
 
 function string_representation(p::HydroDispatchProblem)
     stages = string(p.stages) * " estágios"
-    hydro_count = string(length(p.hydros)) * "hidrelétricas"
-    thermal_count = string(length(p.thermals)) * "termelétricas"
+    hydro_count = string(length(p.hydros)) * " hidrelétricas"
+    thermal_count = string(length(p.thermals)) * " termelétricas"
     fcf = string_representation(p.future_cost_function)
     return "HydroDispatchProblem com " *
         join([stages, hydro_count, thermal_count, fcf], ", ")
@@ -88,6 +88,8 @@ function string_representation(p::CVaR) return "CVaR: α=$(p.alpha), λ=$(p.lamb
 
 function string_representation(p::InSampleSimulationScheme) return "Simulação in-sample" end
 function string_representation(p::OutOfSampleSimulationScheme) return "Simulação out-of-sample: $(p.sample_size) amostras" end
+
+function string_representation(p::AbstractVector) return join(string_representation.(p), "; ") end
 
 function get_field_values(t::Model)
     return Dict(
@@ -169,7 +171,7 @@ function create_termination_series_comparison(
     transform = ToString()
     name = Symbol("termination_results_by_"* string(category) *"_comparison")
     subjects_category = :termination
-    return SeriesComparison(name, subjects, transform, identifiers, category)
+    return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
 
 function create_total_time_series_comparison(
@@ -185,7 +187,7 @@ function create_total_time_series_comparison(
     transform = ToString()
     name = Symbol("total_time_by_"* string(category) *"_comparison")
     subjects_category = :total_time
-    return SeriesComparison(name, subjects, transform, identifiers, category)
+    return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
 
 function create_upper_bound_series_comparison(
@@ -201,7 +203,7 @@ function create_upper_bound_series_comparison(
     transform = Truncate(2)
     name = Symbol("upper_bound_by_"* string(category) *"_comparison")
     subjects_category = :upper_bound
-    return SeriesComparison(name, subjects, transform, identifiers, category)
+    return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
 
 function create_lower_bound_series_comparison(
@@ -217,7 +219,7 @@ function create_lower_bound_series_comparison(
     transform = Truncate(2)
     name = Symbol("lower_bound_by_"* string(category) *"_comparison")
     subjects_category = :lower_bound
-    return SeriesComparison(name, subjects, transform, identifiers, category)
+    return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
 
 function create_bounds_series_comparison(
@@ -233,7 +235,7 @@ function create_bounds_series_comparison(
     transform = Truncate(2)
     name = Symbol("bounds_by_"* string(category) *"_comparison")
     subjects_category = :bound
-    return SeriesComparison(name, subjects, transform, identifiers, category)
+    return SeriesComparison(name, subjects, subjects_category, transform, identifiers, category)
 end
 
 end
